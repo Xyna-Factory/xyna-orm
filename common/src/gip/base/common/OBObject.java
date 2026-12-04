@@ -103,21 +103,31 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   }
   
 
-  /** Setzt eine zusaetzliche Selektionsbedingung
-      @param _wcModifier die zusaetzliche Selektionsbedingung (muss mit AND/OR beginnen, sonst wird automatisch ein AND vorangestellt)
-  */
+  /**
+   * Setzt eine zusaetzliche Selektionsbedingung
+   * 
+   * @param _wcModifier die zusaetzliche Selektionsbedingung (muss mit AND/OR beginnen, sonst wird automatisch ein AND
+   *          vorangestellt)
+   */
   public void setWCModifier(String _wcModifier) {
     this.wcModifier = pimpWCModifier(_wcModifier);
   }
 
-  /** Erfragt zusaetzliche Selektionsbedingung
-      @return die zusaetzliche Selektionsbedingung
-  */
+
+  /**
+   * Erfragt zusaetzliche Selektionsbedingung
+   * 
+   * @return die zusaetzliche Selektionsbedingung
+   */
   public String getWCModifier() {
     return wcModifier;
   }
 
-  /** Ergaenzt eine zusaetzliche Selektionsbedingung (Die alte wird nicht ueberschrieben) Entspricht dem Aufruf appendWCModifier(_wcModifier, true);
+
+  /**
+   * Ergaenzt eine zusaetzliche Selektionsbedingung (Die alte wird nicht ueberschrieben) Entspricht dem Aufruf
+   * appendWCModifier(_wcModifier, true);
+   * 
    * @param _wcModifier die zusaetzliche Selektionsbedingung (muss mit AND beginnen)
    * @return String
    */
@@ -125,9 +135,12 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return appendWCModifier(_wcModifier, true);
   }
 
-  /** Ergaenzt eine zusaetzliche Selektionsbedingung (Die alte wird nicht ueberschrieben)
+
+  /**
+   * Ergaenzt eine zusaetzliche Selektionsbedingung (Die alte wird nicht ueberschrieben)
+   * 
    * @param _wcModifier die zusaetzliche Selektionsbedingung (muss mit AND beginnen)
-   * @param pimp Soll geprueft werden, ob der wcModifier mit AND/OR beginnt und im Zweifel AND vorangestellt werden 
+   * @param pimp Soll geprueft werden, ob der wcModifier mit AND/OR beginnt und im Zweifel AND vorangestellt werden
    * @return String
    */
   public String appendWCModifier(String _wcModifier, boolean pimp) {
@@ -140,36 +153,56 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return this.wcModifier;
   }
 
-  /** Setzt die Reihenfolge, in der Daten selektiert werden sollen
-      @param _orderClause die Ordnungsbedingung (muss mit ORDER BY beginnen)
-  */
+
+  /**
+   * Setzt die Reihenfolge, in der Daten selektiert werden sollen
+   * 
+   * @param _orderClause die Ordnungsbedingung (muss mit ORDER BY beginnen)
+   */
   public void setOrderClause(String _orderClause) {
     this.orderClause = _orderClause;
   }
 
-  /** Erfragt die Reihenfolge, in der Daten selektiert werden sollen
-      @return die Ordnungsbedingung
-  */
+
+  /**
+   * Erfragt die Reihenfolge, in der Daten selektiert werden sollen
+   * 
+   * @return die Ordnungsbedingung
+   */
   public String getOrderClause() {
     return orderClause;
   }
 
-  /** Erfragt den Tabellennamen
-      @return Tabellenname
-  */
+
+  /**
+   * Erfragt den Tabellennamen
+   * 
+   * @return Tabellenname
+   */
   public String getTableName() {
     return tableName;
   }
   
-  /** Erfragt Filter-Option, wie viele Elemente ueberlesen werden 
-   * @return int */
+
+  /**
+   * Erfragt Filter-Option, wie viele Elemente ueberlesen werden
+   * 
+   * @return int
+   */
   public int getIgnoreFirstRows() { return _ignoreFirstRows;}
-  /** Setzt Filter-Option, wie viele Elemente ueberlesen werden 
-   * @param ignoreFirstRows Zu ignorierende Zeilen */
+
+
+  /**
+   * Setzt Filter-Option, wie viele Elemente ueberlesen werden
+   * 
+   * @param ignoreFirstRows Zu ignorierende Zeilen
+   */
   public void setIgnoreFirstRows(int ignoreFirstRows) { this._ignoreFirstRows = ignoreFirstRows;}
-  
+
+
   /**
    * Fuehrt ein parseInt durch. Im Gegensatz zu Integer.parseInt wird null oder "" zu OBAttribute.NULL geparst.
+   * 
    * @param toParse zu parsender String
    * @return int Wert oder OBAttribute.NULL
    * @throws OBException NumberFormatException
@@ -192,6 +225,7 @@ public abstract class OBObject implements OBCheckListener, Serializable {
 
   /**
    * Fuehrt ein parseLong durch. Im Gegensatz zu Long.parseLong wird null oder "" zu OBAttribute.NULL geparst.
+   * 
    * @param toParse zu parsender String
    * @return long Wert oder OBAttribute.NULL
    * @throws OBException NumberFormatException
@@ -212,31 +246,41 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   }
 
 
-  /** Erfragt den Tabellennamen in SQL
-   *  Wird in den abgeleiteten Klassen ueberschrieben 
-   *  @return Tabellenname
+  /**
+   * Erfragt den Tabellennamen in SQL Wird in den abgeleiteten Klassen ueberschrieben
+   * 
+   * @return Tabellenname
    */
   public String getSQLName() {
     return "i"+tableName; //$NON-NLS-1$
   }
 
-  /** Erfragt das Projekt des Objektes, aus dem das zugehoerige DB-Schema gesucht wird.
-   *  Wird in den abgeleiteten Klassen ueberschrieben 
-   *  @return Project
+
+  /**
+   * Erfragt das Projekt des Objektes, aus dem das zugehoerige DB-Schema gesucht wird. Wird in den abgeleiteten Klassen
+   * ueberschrieben
+   * 
+   * @return Project
    */
   public String getProjectSchema() {
     return "ipnet"; //$NON-NLS-1$
   }
   
-  /** Setzt das Datumsformat.
-      @param newFormat Datumsformat in Oracle-Notation
+
+  /**
+   * Setzt das Datumsformat.
+   * 
+   * @param newFormat Datumsformat in Oracle-Notation
    */
   public void setDateFormat(String newFormat) {
     format = newFormat;
   }
 
-  /** Liefert das Datumsformat.
-      @return Datumsformat in Oracle-Notation
+
+  /**
+   * Liefert das Datumsformat.
+   * 
+   * @return Datumsformat in Oracle-Notation
    */
   public String getDateFormat() {
     return format;
@@ -246,24 +290,33 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   // ------- Zu ueberschreibende Methoden --------------------------------------
   // ---------------------------------------------------------------------------
 
-  /** Sind in den Gen-Klassen implementiert
-      Liefert komma-getrennte Liste der Attribute, wie sie fuer ein Insert/Update gebraucht werden.
-      @return Attribut-Liste
+
+  /**
+   * Sind in den Gen-Klassen implementiert Liefert komma-getrennte Liste der Attribute, wie sie fuer ein Insert/Update
+   * gebraucht werden.
+   * 
+   * @return Attribut-Liste
    */
   protected String tableDetails() {
     return ""; //$NON-NLS-1$
   }
 
-  /** Sind in den Gen-Klassen implementiert.
-      Liefert komma-getrennte Liste der Attribute, wie sie fuer ein Select gebraucht werden.
-      @return Attribut-Liste
+
+  /**
+   * Sind in den Gen-Klassen implementiert. Liefert komma-getrennte Liste der Attribute, wie sie fuer ein Select
+   * gebraucht werden.
+   * 
+   * @return Attribut-Liste
    */
   public String tableSelect() {
     return ""; //$NON-NLS-1$
   }
 
-  /** Von Gen-Klassen implementiert. Liefert die Anzahl der Attribute.
-      @return Anzahl der Atttribute
+
+  /**
+   * Von Gen-Klassen implementiert. Liefert die Anzahl der Attribute.
+   * 
+   * @return Anzahl der Atttribute
    */
   public int numAttr() {
     return -1;
@@ -273,17 +326,23 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   // ------- Kleinere Methoden -------------------------------------------------
   // ---------------------------------------------------------------------------
 
-  /** Setzt den Primaerschluessel auf den angegebenen Wert
-      @param pk zu setzender Wert des Primaerschluessels
+
+  /**
+   * Setzt den Primaerschluessel auf den angegebenen Wert
+   * 
+   * @param pk zu setzender Wert des Primaerschluessels
    * @throws OBException Wenn es keinen PK gibt oder der Wert Null ist
    */
   public void setPrimaryKey(long pk) throws OBException {
     primaryKeyAtt.setValue(pk);
   }
 
-  /** Liefert Wert des Primaerschluessels.
-      @return Wert des Primaerschluessels
-      @throws OBException Es ist kein PK bekannt
+
+  /**
+   * Liefert Wert des Primaerschluessels.
+   * 
+   * @return Wert des Primaerschluessels
+   * @throws OBException Es ist kein PK bekannt
    */
   public long getPrimaryKey() throws OBException {
     if (primaryKeyAtt == null || primaryKeyAtt.isNull()) {
@@ -292,16 +351,23 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return primaryKeyAtt.getLongValue();
   }
 
-  /** Liefert den Namen des Primaerschluessels.
-      @return Name des Primaerschluessels
+
+  /**
+   * Liefert den Namen des Primaerschluessels.
+   * 
+   * @return Name des Primaerschluessels
    */
   public String getPrimaryKeyName() {
     return primaryKey;
   }
   
-  /** Erfragt, ob das PK-Attribute NULL ist
+
+  /**
+   * Erfragt, ob das PK-Attribute NULL ist
+   * 
    * @return true, wenn pk null
-   * @throws OBException wenn kein PK bekannt ist */
+   * @throws OBException wenn kein PK bekannt ist
+   */
   public boolean isPrimaryKeyNull() throws OBException {
     if (primaryKeyAtt == null) {
       throw new OBException(OBException.OBErrorNumber.pkUnkown);
@@ -309,9 +375,13 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return primaryKeyAtt.isNull(); 
   }
 
-  /** Erfragt, ob das PK-Attribute NOT NULL ist
+
+  /**
+   * Erfragt, ob das PK-Attribute NOT NULL ist
+   * 
    * @return true, wenn pk not null
-   * @throws OBException wenn kein PK bekannt ist */
+   * @throws OBException wenn kein PK bekannt ist
+   */
   public boolean isPrimaryKeyNotNull() throws OBException {
     if (primaryKeyAtt == null) {
       throw new OBException(OBException.OBErrorNumber.pkUnkown);
@@ -319,7 +389,9 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return primaryKeyAtt.isNotNull(); 
   }
 
-  /** Loescht die Werte aller Attribute der Tabelle.
+
+  /**
+   * Loescht die Werte aller Attribute der Tabelle.
    */
   public void clear() {
     OBAttribute a;
@@ -332,15 +404,18 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     }
   }
 
-  /** Dupliziert das Object
-   *  @return dupliziertes Objekt
-      @throws CloneNotSupportedException Wenn beim Clonen etwas misslingt
+
+  /**
+   * Dupliziert das Object
+   * 
+   * @return dupliziertes Objekt
+   * @throws CloneNotSupportedException Wenn beim Clonen etwas misslingt
    */
   public OBObject clone() throws CloneNotSupportedException {
     Class<? extends OBObject> cl = this.getClass();
     OBObject to;
     try {
-      to = cl.newInstance();
+      to = cl.getDeclaredConstructor().newInstance();
       to.copy(this);
     }
     catch (Exception e) {
@@ -349,12 +424,15 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return to;
   }
 
+
   /**
-   * Vergleicht das Objekt mit einem anderen (case-insensitive). 
-   * Wird nach einer numerischen Spalte sortiert, so werden die Werte erst in eine Zahl verwandelt.
+   * Vergleicht das Objekt mit einem anderen (case-insensitive). Wird nach einer numerischen Spalte sortiert, so werden
+   * die Werte erst in eine Zahl verwandelt.
+   * 
    * @param anotherOBObject Anderes Objekt vom selben Typ
    * @param columnName Name der Vergleichsspalte
-   * @return Bei String-Typen das, was String.compareTo auf den Werten der Spalte liefert, bei Zahlen-Typen mit numerischem Vergleich
+   * @return Bei String-Typen das, was String.compareTo auf den Werten der Spalte liefert, bei Zahlen-Typen mit
+   *         numerischem Vergleich
    * @throws NumberFormatException bei numerischen Spalten und nichtnumerischen Werten
    * @throws OBException Sonstiger Fehler
    */
@@ -379,10 +457,11 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   }
   
 
-  /** Kopiert die Werte eines anderen Objektes in dieses.
-      Hier werden lockRow, pk, und inDate NICHT mit kopiert.
-      @param copy Das zu kopierende Objekt
-  */
+  /**
+   * Kopiert die Werte eines anderen Objektes in dieses. Hier werden lockRow, pk, und inDate NICHT mit kopiert.
+   * 
+   * @param copy Das zu kopierende Objekt
+   */
   public void copy(OBObject copy) {
     OBAttribute cattr;
     OBAttribute attr;
@@ -403,8 +482,9 @@ public abstract class OBObject implements OBCheckListener, Serializable {
 
   
   /**
-   * Kopiert die Werte des uebergebenen Objektes in das aufrufende Objekt. 
-   * Hier werden u.a. auch lockRow, pk, und inDate kopiert.
+   * Kopiert die Werte des uebergebenen Objektes in das aufrufende Objekt. Hier werden u.a. auch lockRow, pk, und inDate
+   * kopiert.
+   * 
    * @param copyTemplate Die Vorlage der Kopie.
    * @throws OBException Fehlermeldung
    */
@@ -425,9 +505,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   }
 
   
-  /** Kopiert Werte von Attributen eines OBObjects in ein anderes.
-      Dies geschieht auf Basis von name-matching, d.h. kopiert die
-      Werte, falls die Namen der Attribute uebereinstimmen.
+  /**
+   * Kopiert Werte von Attributen eines OBObjects in ein anderes. Dies geschieht auf Basis von name-matching, d.h.
+   * kopiert die Werte, falls die Namen der Attribute uebereinstimmen.
+   * 
    * @param copyFrom Vorlage zum Kopieren
    */
   public void copyAttribValuesWithSameNameFromOtherObject(OBObject copyFrom) {
@@ -445,8 +526,9 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   }
   
   
-  /** Zwei Objecte sind gleich, wenn sie in allen Spalten au&szlig;er
-      inDate, changeDate und lockRow uebereinstimmen
+  /**
+   * Zwei Objecte sind gleich, wenn sie in allen Spalten au&szlig;er inDate, changeDate und lockRow uebereinstimmen
+   * 
    * @param obj2 Vergleichsobjekt
    * @return true, wenn gleich
    */
@@ -473,8 +555,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return true;
   }
 
+
   /**
    * Ueberschreibt die Object-Methode
+   * 
    * @see java.lang.Object#hashCode()
    */
   public int hashCode() {
@@ -495,22 +579,31 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return hash;
   }
   
-  /** Gibt das Attribut-Array zurueck.
-      @return ARRAY mit Attributen
+
+  /**
+   * Gibt das Attribut-Array zurueck.
+   * 
+   * @return ARRAY mit Attributen
    */
   public OBAttribute[] attArr() {
     return attArr;
   }
 
-  /** Setzt das Attribut-Array.
-      @param aa ARRAY mit Attributen
+
+  /**
+   * Setzt das Attribut-Array.
+   * 
+   * @param aa ARRAY mit Attributen
    */
   public void setAttArr(OBAttribute[] aa) {
     attArr=aa;
   }
 
-  /** Gibt die Attribute als Vector zurueck.
-      @return Vector mit Attributen
+
+  /**
+   * Gibt die Attribute als Vector zurueck.
+   * 
+   * @return Vector mit Attributen
    */
   public Vector<OBAttribute> attVector() {
     Vector<OBAttribute> v = new Vector<OBAttribute>(numAttr());
@@ -524,11 +617,14 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   // ------- Print- und Ausgabe-Methoden ---------------------------------------
   // ---------------------------------------------------------------------------
 
-  /** "Multipliziert" ein Zeichen, z.B. multChar('#', 3) = "###"
-      @param c     Zeichen das "multipliziert" werden soll
-      @param count Anzahl, wie oft das Zeichen multipliziert werden soll
-      @return      String des mutl. Zeichens
-  */
+
+  /**
+   * "Multipliziert" ein Zeichen, z.B. multChar('#', 3) = "###"
+   * 
+   * @param c Zeichen das "multipliziert" werden soll
+   * @param count Anzahl, wie oft das Zeichen multipliziert werden soll
+   * @return String des mutl. Zeichens
+   */
   private static String multChar(char c, int count) {
     StringBuffer sb = new StringBuffer();
     for (int i = 0; i < count; i++) {
@@ -537,8 +633,12 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return sb.toString();
   }
 
-  /** Liefert eine gut lesbare Repraesentation eines OBObjects 
-   * @return String-Repraesentation */
+
+  /**
+   * Liefert eine gut lesbare Repraesentation eines OBObjects
+   * 
+   * @return String-Repraesentation
+   */
   public String toString() {
     int CUT_AT = 40;
     String indent = multChar(' ', 2);
@@ -628,8 +728,9 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   }
 
 
-  /** 
-   * Hilfsmethode fuer printString 
+  /**
+   * Hilfsmethode fuer printString
+   * 
    * @param indent
    * @param max_key
    * @param name
@@ -645,24 +746,27 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   }
 
 
-  /** Gibt alle Attribute und deren Werte auf der Konsole aus.
-      Es wird nicht in den OBLog.log.debug-Channel geschrieben.
-      Nur fuer DEBUG-Zwecke der Entwickler gedacht.
+  /**
+   * Gibt alle Attribute und deren Werte auf der Konsole aus. Es wird nicht in den OBLog.log.debug-Channel geschrieben.
+   * Nur fuer DEBUG-Zwecke der Entwickler gedacht.
+   * 
    * @param header Kopfzeile
-  */
+   */
   public void displayForDebug(String header) {
     logger.debug(header+ "\n"+toString()); //$NON-NLS-1$
   }
 
 
-  /** Ruft displayForDebug("") auf
+  /**
+   * Ruft displayForDebug("") auf
    */
   public void displayForDebug() {
     displayForDebug(""); //$NON-NLS-1$
   }
 
 
-  /** Erzeugt die Ausgabe eines Stack-Traces
+  /**
+   * Erzeugt die Ausgabe eines Stack-Traces
    */
   public static void printStackTrace() {
     try {
@@ -674,14 +778,14 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   }
 
 
-  /** Liefert eindeutigen Distinguished-Name eines Objektes.
-      Also ein Bezeichnung der das Objekt im gesammten Datenbestand
-      eindeutig beschreibt. Moeglichst fuer den Anwender interpretierbar.
-      Diese Implementierung hier ist icht fuer den Anwender interpretierbar,
-      da der Primary-Key verwendet wird, der nicht an der GUI sichtbar ist.
+  /**
+   * Liefert eindeutigen Distinguished-Name eines Objektes. Also ein Bezeichnung der das Objekt im gesammten
+   * Datenbestand eindeutig beschreibt. Moeglichst fuer den Anwender interpretierbar. Diese Implementierung hier ist
+   * icht fuer den Anwender interpretierbar, da der Primary-Key verwendet wird, der nicht an der GUI sichtbar ist.
+   * 
    * @return Eindeutiger Identifier
    * @throws OBException bei Fehler
-  */
+   */
   public String getIdentifier() throws OBException {
     try {
       if (primaryKeyAtt.getValue().length() > 0) {
@@ -707,20 +811,22 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return false;
   }
   
-  /** Versteckt sicherheitsrelevante Werte der Tabelle in der Ausgabe.
-      Diese Werte werden korrekt in der DB abgelegt und
-      nur fuer den Ausgabe-String maskiert.
-      @param in Ausgabe-String
-      @return Maskierter Ausgabe-String
-  */
+
+  /**
+   * Versteckt sicherheitsrelevante Werte der Tabelle in der Ausgabe. Diese Werte werden korrekt in der DB abgelegt und
+   * nur fuer den Ausgabe-String maskiert.
+   * 
+   * @param in Ausgabe-String
+   * @return Maskierter Ausgabe-String
+   */
   public String hide(String in) {
     return hide(in, attArr);
   }
 
+
   /**
-   * Versteckt sicherheitsrelevante Werte der Tabelle in der Ausgabe. Diese
-   * Werte werden korrekt in der DB abgelegt und nur fuer den Ausgabe-String
-   * maskiert.
+   * Versteckt sicherheitsrelevante Werte der Tabelle in der Ausgabe. Diese Werte werden korrekt in der DB abgelegt und
+   * nur fuer den Ausgabe-String maskiert.
    * 
    * @param in Ausgabe-String
    * @param attArr Liste der Attribute, um zu wissen, ob der Wert versteckt werden soll.
@@ -761,11 +867,14 @@ public abstract class OBObject implements OBCheckListener, Serializable {
 
   // ******* Hilfsfunktionen ************************************************
 
-  /** Liefert ein Array der OBAttribute und fuegt am Schluss noch den PK hinzu.
-      @param name Namen der Attribute die als OBAttribute-Array zurueckgeliefert werden soll.
-      @return OBAttribute-Array plus PK-OBAttribute (kann dann auch ein NULL-Pointer sein)
+
+  /**
+   * Liefert ein Array der OBAttribute und fuegt am Schluss noch den PK hinzu.
+   * 
+   * @param name Namen der Attribute die als OBAttribute-Array zurueckgeliefert werden soll.
+   * @return OBAttribute-Array plus PK-OBAttribute (kann dann auch ein NULL-Pointer sein)
    * @throws OBException Fehler
-  */
+   */
   public OBAttribute[] getOBAttributArrayByName(String[] name) throws OBException {
     OBAttribute[] attrs = new OBAttribute[name.length + 1];
     for (int i = 0; i < name.length; i++) {
@@ -792,21 +901,25 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return null;
   }
   
-  /** 
+
+  /**
    * Convenience-Methode fuer getWhereClauseFromFilter(colNames[],searchCaseSensitive)
+   * 
    * @return Whereclause
    */
   public String getWhereClauseFromFilter() {
     return getWhereClauseFromFilter(null, true);
   }
 
-  /** Baut einen String fuer die Where-Bedingung eines SQL Statements auf.
-      Ist der String = "", so wird er im whereClause nicht verwendet,
-      da "" in der Datenbank null entspricht.
-      @param colNames Die Spalten, die im Where beruecksichtigt werden sollen.
-      @param searchCaseSensitive Gibt an, ob Gross/Kleinschreibung wichtig ist
-      @return SQL-Where-Clause
-  */
+
+  /**
+   * Baut einen String fuer die Where-Bedingung eines SQL Statements auf. Ist der String = "", so wird er im whereClause
+   * nicht verwendet, da "" in der Datenbank null entspricht.
+   * 
+   * @param colNames Die Spalten, die im Where beruecksichtigt werden sollen.
+   * @param searchCaseSensitive Gibt an, ob Gross/Kleinschreibung wichtig ist
+   * @return SQL-Where-Clause
+   */
   public String getWhereClauseFromFilter(String[] colNames,
                                          boolean searchCaseSensitive) {
     // Umbenannt wegen Default-Access statt public
@@ -1230,17 +1343,21 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return wc;
   }
 
-  /** Baut einen String fuer die Where-Bedingung eines SQL Statements auf.
-      Ist der String = "", so wird er im whereClause nicht verwendet,
-      da "" in der Datenbank null entspricht.
-      @param colNames Die Spalten, die im Where beruecksichtigt werden sollen.
-      @param searchCaseSensitive Gibt an, ob Gross/Kleinschreibung wichtig ist
-      @param replacementsOut Zu ersetzende Werte
-      @return SQL-Where-Clause
-    */
+
+  /**
+   * Baut einen String fuer die Where-Bedingung eines SQL Statements auf. Ist der String = "", so wird er im whereClause
+   * nicht verwendet, da "" in der Datenbank null entspricht.
+   * 
+   * @param colNames Die Spalten, die im Where beruecksichtigt werden sollen.
+   * @param searchCaseSensitive Gibt an, ob Gross/Kleinschreibung wichtig ist
+   * @param replacementsOut Zu ersetzende Werte
+   * @param replacementTypesOut Datentypen der zu ersetzenden Werte
+   * @return SQL-Where-Clause
+   */
   public String getWhereClauseFromFilterForPreparedStatement(String[] colNames,
                                                              boolean searchCaseSensitive,
-                                                             ArrayList<String> replacementsOut) {
+                                                             ArrayList<String> replacementsOut,
+                                                             ArrayList<Integer> replacementTypesOut) {
     String wc = ""; //$NON-NLS-1$
     String tmp = ""; //$NON-NLS-1$
     boolean flag;
@@ -1627,6 +1744,7 @@ public abstract class OBObject implements OBCheckListener, Serializable {
             else {
               logger.error("Type not implemented " + a.type); //$NON-NLS-1$
             }
+            replacementTypesOut.add(a.type);
           }
         }
       }
@@ -1650,8 +1768,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   // ------- SQL-Hilfsmethoden / Exception-Handling ----------------------------
   // ---------------------------------------------------------------------------
 
+
   /**
    * Eine Methode, die das replaceAll von Java 1.4 ersetzen soll
+   * 
    * @param str Ausgangs-String
    * @param rep Zu ersetzender String
    * @param wth Ersetzen mit
@@ -1678,13 +1798,13 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   
   
   
-  /** 
-   * Ersetzt in einem String das "'"-Zeichen durch "''" und "*" durch "%".
-   * Wird fuer das Bauen der WHERE-Clause verwendet.
+  /**
+   * Ersetzt in einem String das "'"-Zeichen durch "''" und "*" durch "%". Wird fuer das Bauen der WHERE-Clause
+   * verwendet.
+   * 
    * @param str String, in dem die Ersetzung stattfinden soll
    * @param compOp Vergleichsoperator
    * @return Ersetzten String
-   * 
    */
   public static final String transformBadCharForWhere(String str, String compOp) {
     String outStr = str;
@@ -1698,12 +1818,12 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return outStr;
   }
 
-  /** 
-   * Ersetzt das "'" Zeichen in einem String durch "''".
-   * Wird fuer den Zusammenbau von INSERTs und UPDATEs benoetigt. 
+
+  /**
+   * Ersetzt das "'" Zeichen in einem String durch "''". Wird fuer den Zusammenbau von INSERTs und UPDATEs benoetigt.
+   * 
    * @param str String, in dem die Ersetzung stattfinden soll
    * @return Ersetzten String
-   * 
    */
   public static final String transformBadCharForDML(String str) {
     if (preparedStatmentLevel == PREPAREDSTATMENTLEVEL_NONE) {  // nur im Falle von "plain" INSERT/UPDATE: ' durch '' ersetzen 
@@ -1727,9 +1847,12 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     }
   }
 
-  /** Wandelt ein OBDBOject in einen Hashtable um (key = attribute.name, value = attribute.value) 
-      @return Hashtable, der dem OBDBObject entspricht
-  */
+
+  /**
+   * Wandelt ein OBDBOject in einen Hashtable um (key = attribute.name, value = attribute.value)
+   * 
+   * @return Hashtable, der dem OBDBObject entspricht
+   */
   public Hashtable<String,String> convertToHashtable() {
     Hashtable<String,String> retVal = new Hashtable<String,String>();
     for (int i = 0; i < attArr.length; i++) {
@@ -1738,8 +1861,11 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return retVal;
   }
 
-  /** Wandelt ein OBDBOject in eine HashMap um (key = attribute.name, value = attribute.value) 
-      @return HashMap, der dem OBDBObject entspricht
+
+  /**
+   * Wandelt ein OBDBOject in eine HashMap um (key = attribute.name, value = attribute.value)
+   * 
+   * @return HashMap, der dem OBDBObject entspricht
    */
   public HashMap<String,Object> convertToHashMap() {
     HashMap<String,Object> retVal = new HashMap<String,Object>();
@@ -1749,7 +1875,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return retVal;
   }
   
-  /** Wandelt ein OBDBOject in eine HashMap um (key = attribute.name, value = attribute.value) 
+
+  /**
+   * Wandelt ein OBDBOject in eine HashMap um (key = attribute.name, value = attribute.value)
+   * 
    * @param key Schluessel
    * @return HashMap, der dem OBDBObject entspricht
    */
@@ -1759,10 +1888,13 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return retVal;
   }
 
-  /** Wandelt einen Hashtable in ein OBDBOject um (key = attribute.name, value = attribute.value) 
-      @param ht Hashtable, der dem OBDBObject entspricht
-      @throws OBException wenn nicht alle Attribute im Hashtable vorhanden sind.
-  */
+
+  /**
+   * Wandelt einen Hashtable in ein OBDBOject um (key = attribute.name, value = attribute.value)
+   * 
+   * @param ht Hashtable, der dem OBDBObject entspricht
+   * @throws OBException wenn nicht alle Attribute im Hashtable vorhanden sind.
+   */
   public void convertFromHashtable(Hashtable<String,String> ht) throws OBException {
     for (int i = 0; i < attArr.length; i++) {
       if (ht.containsKey(attArr[i].getName())) {
@@ -1775,19 +1907,25 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     }
   }
 
-  /** Wandelt einen long-Wert in einen String um (noetig fuer xmlrpc)
-      @param value der long-Wert
-      @return String-Wert
-  */
+
+  /**
+   * Wandelt einen long-Wert in einen String um (noetig fuer xmlrpc)
+   * 
+   * @param value der long-Wert
+   * @return String-Wert
+   */
   public static String longToString(long value) {
     return Long.toString(value);
   }
 
-  /** Wandelt einen String-Wert in einen String um (noetig fuer xmlrpc)
-      @param value der String-Wert
-      @return String-Wert
-      @exception NumberFormatException wenn der String falsch ist
-  */
+
+  /**
+   * Wandelt einen String-Wert in einen String um (noetig fuer xmlrpc)
+   * 
+   * @param value der String-Wert
+   * @return String-Wert
+   * @exception NumberFormatException wenn der String falsch ist
+   */
   public static long stringToLong(String value) throws NumberFormatException {
     return Long.valueOf(value).longValue();
   }
@@ -1796,9 +1934,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   // ------- Methoden fuer XOBTableModel ---------------------------------------
   // ---------------------------------------------------------------------------
 
-  /** Fuer das Anzeigen in Tabellen */
+  /* Fuer das Anzeigen in Tabellen */
   protected String[] selectCols = null;
   protected String[] selectColNames = null;
+
 
   /** Setzt Select-Spalten und Spalten-Ueberschriften auf einen Default-Wert */
   public void setSelectColsDefault() {
@@ -1810,10 +1949,14 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     }
   }
 
-  /** Setzt Select-Spalten und Spalten-Ueberschriften auf die uebergebenen Werte 
+
+  /**
+   * Setzt Select-Spalten und Spalten-Ueberschriften auf die uebergebenen Werte
+   * 
    * @param sc Spaltennamen
    * @param names Ueberschriften
-   * @throws OBException Fehler*/
+   * @throws OBException Fehler
+   */
   public void setSelectCols(String[] sc, String[] names) throws OBException {
     if (sc.length != names.length) {
       throw new OBException(OBException.OBErrorNumber.arrayLengthDifferent);
@@ -1826,21 +1969,30 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     }
   }
 
-  /** Gibt Select-Spalten zurueck 
+
+  /**
+   * Gibt Select-Spalten zurueck
+   * 
    * @return Select-Spalten
-  */
+   */
   public String[] getSelectCols() {
     return selectCols;
   }
 
-  /** Gibt Select-Spalten-Ueberschriften zurueck 
+
+  /**
+   * Gibt Select-Spalten-Ueberschriften zurueck
+   * 
    * @return SelectColName
    */
   public String[] getSelectColNames() {
     return selectColNames;
   }
 
-  /** Gibt die Spaltenueberschrift zurueck 
+
+  /**
+   * Gibt die Spaltenueberschrift zurueck
+   * 
    * @param columnIndex Spaltennummer
    * @return Spaltenname der Spalte columnIndex
    */
@@ -1857,8 +2009,11 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return name;
   }
 
-  /** Gibt die Anzahl der gewaehlten Spalten zurueck 
-   * @return Anzahl der Spalten 
+
+  /**
+   * Gibt die Anzahl der gewaehlten Spalten zurueck
+   * 
+   * @return Anzahl der Spalten
    */
   public int getColumnCount() {
     return selectCols.length;
@@ -1866,7 +2021,8 @@ public abstract class OBObject implements OBCheckListener, Serializable {
 
   
   /**
-   * Testet, ob irgendein Wert in der Zeile gesetzt ist 
+   * Testet, ob irgendein Wert in der Zeile gesetzt ist
+   * 
    * @return true, wenn leer
    */
   public boolean isEmpty() {
@@ -1883,9 +2039,12 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return true;
   }
 
-  /** Sucht anhand der Select-Spalten-Liste den Wert 
+
+  /**
+   * Sucht anhand der Select-Spalten-Liste den Wert
+   * 
    * @param col Spaltennummer
-   * @return Wert in Spalte col 
+   * @return Wert in Spalte col
    */
   public Object getValueAt(int col) {
     Object cell = ""; //$NON-NLS-1$
@@ -1898,7 +2057,7 @@ public abstract class OBObject implements OBCheckListener, Serializable {
               case OBConstants.INTEGER :
                 cell = ""; //$NON-NLS-1$
                 if (!attArr[i].isNull())
-                  cell = new Integer(attArr[i].getIntValue());
+                  cell = Integer.valueOf(attArr[i].getIntValue());
                 break;
               case OBConstants.STRING :
                 cell = attArr[i].getValue();
@@ -1906,7 +2065,7 @@ public abstract class OBObject implements OBCheckListener, Serializable {
               case OBConstants.LONG :
                 cell = ""; //$NON-NLS-1$
                 if (!attArr[i].isNull())
-                  cell = new Long(attArr[i].getLongValue());
+                  cell = Long.valueOf(attArr[i].getLongValue());
                 break;
               case OBConstants.DATE :
                 cell = attArr[i].getValue();
@@ -1915,14 +2074,14 @@ public abstract class OBObject implements OBCheckListener, Serializable {
                 cell = attArr[i].getValue();
                 break;
               case OBConstants.BOOLEAN :
-                cell = new Boolean(false);
+                cell = Boolean.valueOf(false);
                 if (!attArr[i].isNull())
-                  cell = new Boolean(attArr[i].getBooleanValue());
+                  cell = Boolean.valueOf(attArr[i].getBooleanValue());
                 break;
               case OBConstants.DOUBLE :
-                cell = new Double(OBConstants.IRREGULAR_INT);
+                cell = Double.valueOf(OBConstants.IRREGULAR_INT);
                 if (!attArr[i].isNull())
-                  cell = new Double(attArr[i].getDoubleValue());
+                  cell = Double.valueOf(attArr[i].getDoubleValue());
                 break;
             }
           }
@@ -1952,7 +2111,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return ""; //$NON-NLS-1$
   }
 
-  /** Gibt die Klasse des Attributes an 
+
+  /**
+   * Gibt die Klasse des Attributes an
+   * 
    * @param col Spaltennummer
    * @return Klasse des Attributes
    */
@@ -1965,13 +2127,13 @@ public abstract class OBObject implements OBCheckListener, Serializable {
           if (attArr[i].getName().equals(attName)) {
             switch (attArr[i].getType()) {
               case OBConstants.INTEGER :
-                klass = new Integer(0).getClass();
+                klass = Integer.valueOf(0).getClass();
                 break;
               case OBConstants.STRING :
                 klass = new String("").getClass(); //$NON-NLS-1$
                 break;
               case OBConstants.LONG :
-                klass = new Integer(0).getClass();
+                klass = Long.valueOf(0).getClass();
                 break;
               case OBConstants.DATE :
                 klass = new String("").getClass(); //$NON-NLS-1$
@@ -1980,10 +2142,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
                 klass = new String("").getClass(); //$NON-NLS-1$
                 break;
               case OBConstants.DOUBLE :
-                klass = new Double(0.0).getClass();
+                klass = Double.valueOf(0.0).getClass();
                 break;
               case OBConstants.BOOLEAN :
-                klass = new Boolean(false).getClass();
+                klass = Boolean.valueOf(false).getClass();
                 break;
             }
           }
@@ -1996,7 +2158,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return klass;
   }
 
-  /** Sucht anhand der Select-Spalten-Liste den Wert 
+
+  /**
+   * Sucht anhand der Select-Spalten-Liste den Wert
+   * 
    * @param value Zu setzender Wert
    * @param col Spaltennummer
    */
@@ -2028,7 +2193,7 @@ public abstract class OBObject implements OBCheckListener, Serializable {
                   break;
                 case OBConstants.BOOLEAN :
                   attArr[i].setValue(
-                    (new Boolean(value.toString())).booleanValue());
+                    (Boolean.valueOf(value.toString())).booleanValue());
                   break;
                 case OBConstants.DOUBLE :
                   attArr[i].setValue(Double.parseDouble(value.toString()));
@@ -2050,8 +2215,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
   }
   */
 
+
   /**
    * Liefert den Typ als in gemaess den Konstanten
+   * 
    * @param attribKey Attributname
    * @return Typ des Attributes
    */
@@ -2112,8 +2279,10 @@ public abstract class OBObject implements OBCheckListener, Serializable {
     return null;
   }
   
+
   /**
    * Baut aus einem OBObject einen String, der selbiges repraesentiert
+   * 
    * @param indent Einrueckung
    * @param ignoreList Liste der zu *nenden Werte
    * @return String Repraesentation des Objektes

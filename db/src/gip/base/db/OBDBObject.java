@@ -26,6 +26,8 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.log4j.Logger;
 
@@ -40,6 +42,18 @@ public abstract class OBDBObject extends OBObject  {
   
   /** Ausnahmsweise statisch, da application-weit */ 
   public static int maxClobLength=OBAttribute.NULL;
+  
+  /** dataPrivacyClass Patterns */
+  public static Pattern tabOrViewPattern = Pattern.compile("\\s+FROM\\s+([\\w\\.]+)(\\s|$)");
+  public static Pattern dpcPattern       = Pattern.compile("(dataPrivacyClass\\d?)[^\\w]"); // nur "dataPrivacyClass" es darf eine Ziffer, aber kein weiterer Buchstabe folgen, wie z.B. "dataPrivacyClassList" oder "dataPrivacyClassTypes"
+  public static Pattern oneisonePattern  = Pattern.compile("WHERE\\s+1\\s+=\\s+1\\s+");
+  public static Pattern wherePattern     = Pattern.compile("WHERE\\s+");
+  
+  /** dataPrivacyClass(List) Konstante(n) */
+  public static String DPC_HINT       = "/*doDP*/";
+  public static String DPC_HINT_REGEX = "/\\*doDP\\*/";
+  public static String DPC            = "dataPrivacyClass";
+  public static String DPC_LIST       = "dataPrivacyClassList";
   
   /**
    *  Moegliche Werte fuer die Benutzung von PreparedStatments
@@ -81,15 +95,17 @@ public abstract class OBDBObject extends OBObject  {
   // -------- Selectionsmethoden, die ein Objekt erwarten ----------------------
 
 
-  /** Suche nach einem Objekt mit Hilfe des Primaerschluessels
+  /**
+   * Suche nach einem Objekt mit Hilfe des Primaerschluessels
+   * 
    * @param context
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param pk Primaerschluesselwert
-      @param hint Hint an den Optimizer
-      @return Das gefundene Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param pk Primaerschluesselwert
+   * @param hint Hint an den Optimizer
+   * @return Das gefundene Objekt
    * @throws OBException
-      @throws OBException wenn der Datensatz nicht gefunden wurde oder nicht eindeutig war (bei Views)
-  */
+   * @throws OBException wenn der Datensatz nicht gefunden wurde oder nicht eindeutig war (bei Views)
+   */
   public static OBObject find(OBContext context, 
                                 OBObject example, 
                                 long pk,
@@ -99,23 +115,28 @@ public abstract class OBDBObject extends OBObject  {
     }
     if (OBObject.preparedStatmentLevel==OBObject.PREPAREDSTATMENTLEVEL_NONE) {
       String whereClause = " WHERE " + example.getPrimaryKeyName() + " = " + pk + " "; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-      return find(context,example,whereClause,null,hint);
+      return find(context,example,whereClause,null,null,hint);
     }
     else {
       String whereClause = " WHERE " + example.getPrimaryKeyName() + " = ? "; //$NON-NLS-1$ //$NON-NLS-2$
       ArrayList<String> replArr = new ArrayList<String>();
       replArr.add(String.valueOf(pk));
-      return find(context,example,whereClause,replArr,hint);
+      ArrayList<Integer> replTypesArr = new ArrayList<Integer>();
+      replTypesArr.add(OBConstants.LONG);
+      return find(context,example,whereClause,replArr,replTypesArr,hint);
     }
   }
 
-  /** Suche nach einem Objekt mit Hilfe eines Beispiel-Objektes
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param filter Ein Beispiel-Objekt, wie das zu suchende aussehen soll
-      @return Das gefundene Objekt
-      @throws OBException wenn der Datensatz nicht gefunden wurde oder nicht eindeutig war
-  */
+
+  /**
+   * Suche nach einem Objekt mit Hilfe eines Beispiel-Objektes
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param filter Ein Beispiel-Objekt, wie das zu suchende aussehen soll
+   * @return Das gefundene Objekt
+   * @throws OBException wenn der Datensatz nicht gefunden wurde oder nicht eindeutig war
+   */
   public static OBObject find(OBContext context, 
                               OBObject example, 
                               OBObject filter) throws OBException {
@@ -126,39 +147,48 @@ public abstract class OBDBObject extends OBObject  {
     }
     else {
       ArrayList<String> replArray = new ArrayList<String>();
-      String whereClause = " " + filter.getWhereClauseFromFilterForPreparedStatement(null, filter.getCaseSensitive(), replArray);
-      return find(context, example, whereClause, replArray, filter.getHint());
+      ArrayList<Integer> replTypesOutArray = new ArrayList<Integer>();
+      String whereClause = " " + filter.getWhereClauseFromFilterForPreparedStatement(null, filter.getCaseSensitive(), replArray, replTypesOutArray);
+      return find(context, example, whereClause, replArray, replTypesOutArray, filter.getHint());
     }
   }
 
                                    
-  /** Suche nach einem Objekt mit Hilfe einer SQL-Bedingung
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param whereClause Bedingung, muss mit WHERE beginnen
-      @param hint Hint an den Optimizer
-      @return Das gefundene Objekt
-      @throws OBException wenn der Datensatz nicht gefunden wurde oder nicht eindeutig war
-  */
+  /**
+   * Suche nach einem Objekt mit Hilfe einer SQL-Bedingung
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @param hint Hint an den Optimizer
+   * @return Das gefundene Objekt
+   * @throws OBException wenn der Datensatz nicht gefunden wurde oder nicht eindeutig war
+   */
   public static OBObject find(OBContext context, 
                                 OBObject example, 
                                 String whereClause,
                                 String hint) throws OBException {
-    return find(context,example,whereClause,null,hint);
+    return find(context,example,whereClause,null,null,hint);
   }
 
-  /** Suche nach einem Objekt mit Hilfe einer SQL-Bedingung
-    @param context Durchzureichendes Context-Objekt
-    @param example Beispielobjekt, damit die Methode statisch sein kann.
-    @param whereClause Bedingung, muss mit WHERE beginnen
-    @param hint Hint an den Optimizer
-    @return Das gefundene Objekt
-    @throws OBException wenn der Datensatz nicht gefunden wurde oder nicht eindeutig war
+
+  /**
+   * Suche nach einem Objekt mit Hilfe einer SQL-Bedingung
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @param replArray Werte der Prepared-Statement-Parameter in SQL-Reihenfolge
+   * @param replTypesArray Typinformation zu den Parametern in replArray
+   * @param hint Hint an den Optimizer
+   * @return Das gefundene Objekt
+   * @throws OBException wenn der Datensatz nicht gefunden wurde oder nicht eindeutig war
    */
   public static OBObject find(OBContext context, 
                               OBObject example, 
                               String whereClause,
                               ArrayList<String> replArray,
+                              ArrayList<Integer> replTypesArray,
                               String hint) throws OBException {
     String[] sqlString = getStatement(context,example, 0, whereClause, hint, null); 
     OBListObject<OBObject> list = null;
@@ -174,6 +204,7 @@ public abstract class OBDBObject extends OBObject  {
       list = _executePreparedSqlStatement(context, example, 
                                           sqlString, 
                                           replArray,
+                                          replTypesArray,
                                           "",    // orderBy macht bei einem Datensatz keinen Sinn //$NON-NLS-1$
                                           0,     // der erste
                                           2,     // Gebraucht wird einer, wenn es einen 2. gibt->Fehler
@@ -199,15 +230,17 @@ public abstract class OBDBObject extends OBObject  {
   // -------- Selectionsmethoden, die eine Liste von Objekten erwarten ---------
 
 
-  /** Suche nach mehreren Objekten mit Hilfe der PKs und einer Ordnungsbedingung
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param pks ARRAY der Primarschluessel
-      @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
-      @param hint Hint an den Optimizer
-      @return List-Objekt, das die gefundenen Objekte enthaelt
-      @throws OBException Auftretende SQL-Exceptions
-  */
+  /**
+   * Suche nach mehreren Objekten mit Hilfe der PKs und einer Ordnungsbedingung
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param pks ARRAY der Primarschluessel
+   * @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
+   * @param hint Hint an den Optimizer
+   * @return List-Objekt, das die gefundenen Objekte enthaelt
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static <E extends OBObject> OBListObject<E> findAll (OBContext context, 
                                                 E example, 
                                                 long[] pks, 
@@ -218,6 +251,7 @@ public abstract class OBDBObject extends OBObject  {
     final int max = 1000;
     
     ArrayList<String> replArray = new ArrayList<String>();
+    ArrayList<Integer> replTypesArray = new ArrayList<Integer>();
     
     if (pks.length<max) {
       String whereClause = " WHERE " + example.getPrimaryKeyName() + " IN ("; //$NON-NLS-1$ //$NON-NLS-2$
@@ -231,10 +265,11 @@ public abstract class OBDBObject extends OBObject  {
         else {
           whereClause+="?";
           replArray.add(String.valueOf(pks[i]));
+          replTypesArray.add(OBConstants.LONG);
         }
       }
       whereClause += ") "; //$NON-NLS-1$
-      return findAll(context,example,whereClause,replArray, orderBy, hint,0,INFINITE_ROWS,null);
+      return findAll(context,example,whereClause,replArray, replTypesArray, orderBy, hint,0,INFINITE_ROWS,null);
     }
     else {
       String whereClause = " WHERE " + example.getPrimaryKeyName() + " IN ("; //$NON-NLS-1$ //$NON-NLS-2$
@@ -251,20 +286,24 @@ public abstract class OBDBObject extends OBObject  {
         else {
           whereClause+="?";
           replArray.add(String.valueOf(pks[i]));
+          replTypesArray.add(OBConstants.LONG);
         }
       }
       whereClause += ") "; //$NON-NLS-1$
-      return findAll(context,example,whereClause, replArray, orderBy, hint,0,INFINITE_ROWS,null);
+      return findAll(context,example,whereClause, replArray, replTypesArray, orderBy, hint,0,INFINITE_ROWS,null);
     }
   }
 
-  /** Suche nach mehreren Objekten mit Hilfe eines Beispielobjektes
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param filter Ein Beispiel-Objekt, wie die zu suchenden aussehen sollen
-      @return List-Objekt, das die gefundenen Objekte enthaelt
-      @throws OBException Auftretende SQL-Exceptions
-  */
+
+  /**
+   * Suche nach mehreren Objekten mit Hilfe eines Beispielobjektes
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param filter Ein Beispiel-Objekt, wie die zu suchenden aussehen sollen
+   * @return List-Objekt, das die gefundenen Objekte enthaelt
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static <E extends OBObject> OBListObject<E> findAll (OBContext context, 
                                                               E example, 
                                                               OBObject filter) throws OBException {
@@ -274,22 +313,25 @@ public abstract class OBDBObject extends OBObject  {
     }
     else {
       ArrayList<String> replArray = new ArrayList<String>();
-      String whereClause = " " + filter.getWhereClauseFromFilterForPreparedStatement(null,filter.getCaseSensitive(), replArray) + " "; //$NON-NLS-1$ //$NON-NLS-2$
-      return findAll (context,example, whereClause, replArray, filter.getOrderClause(),filter.getHint(), filter.getIgnoreFirstRows(), filter.getMaxRowsSelect(),filter.getAttribs());
+      ArrayList<Integer> replTypesOutArray = new ArrayList<Integer>();
+      String whereClause = " " + filter.getWhereClauseFromFilterForPreparedStatement(null,filter.getCaseSensitive(), replArray, replTypesOutArray) + " "; //$NON-NLS-1$ //$NON-NLS-2$
+      return findAll (context,example, whereClause, replArray, replTypesOutArray, filter.getOrderClause(),filter.getHint(), filter.getIgnoreFirstRows(), filter.getMaxRowsSelect(),filter.getAttribs());
       
     }
   }
 
 
-  /** Suche nach mehreren Objekten mit Hilfe einer SQL-Bedingung
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param whereClause Bedingung, muss mit WHERE beginnen
-      @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
-      @param hint Hint an den Optimizer
-      @return List-Objekt, das die gefundenen Objekte enthaelt
-      @throws OBException Auftretende SQL-Exceptions
-  */
+  /**
+   * Suche nach mehreren Objekten mit Hilfe einer SQL-Bedingung
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
+   * @param hint Hint an den Optimizer
+   * @return List-Objekt, das die gefundenen Objekte enthaelt
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static <E extends OBObject> OBListObject<E> findAll (OBContext context, 
                                                               E example, 
                                                               String whereClause,
@@ -301,17 +343,20 @@ public abstract class OBDBObject extends OBObject  {
                    null); // attribs
   }
 
-  /** Suche nach mehreren Objekten mit Hilfe einer SQL-Bedingung
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param whereClause Bedingung, muss mit WHERE beginnen
-      @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
-      @param hint Hint an den Optimizer
-      @param maxRows Hoechstzahl dr gelieferten Datensaetze
-      @param attribs zu selektierende Spalten
-      @return List-Objekt, das die gefundenen Objekte enthaelt
-      @throws OBException Auftretende SQL-Exceptions
-  */
+
+  /**
+   * Suche nach mehreren Objekten mit Hilfe einer SQL-Bedingung
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
+   * @param hint Hint an den Optimizer
+   * @param maxRows Hoechstzahl dr gelieferten Datensaetze
+   * @param attribs zu selektierende Spalten
+   * @return List-Objekt, das die gefundenen Objekte enthaelt
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static <E extends OBObject> OBListObject<E> findAll (OBContext context, 
                                                               E example, 
                                                               String whereClause,
@@ -324,18 +369,21 @@ public abstract class OBDBObject extends OBObject  {
                    0, maxRows, attribs);
   }
 
-  /** Suche nach mehreren Objekten mit Hilfe einer SQL-Bedingung
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param whereClause Bedingung, muss mit WHERE beginnen
-      @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
-      @param hint Hint an den Optimizer
-      @param ignoreFirstLines Nummer der ersten Zeile (Zaehlung beginnt mit 0)
-      @param maxRows Hoechstzahl dr gelieferten Datensaetze
-      @param attribs zu selektierende Spalten
-      @return List-Objekt, das die gefundenen Objekte enthaelt
-      @throws OBException Auftretende SQL-Exceptions
-  */
+
+  /**
+   * Suche nach mehreren Objekten mit Hilfe einer SQL-Bedingung
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
+   * @param hint Hint an den Optimizer
+   * @param ignoreFirstLines Nummer der ersten Zeile (Zaehlung beginnt mit 0)
+   * @param maxRows Hoechstzahl dr gelieferten Datensaetze
+   * @param attribs zu selektierende Spalten
+   * @return List-Objekt, das die gefundenen Objekte enthaelt
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static <E extends OBObject> OBListObject<E> findAll (OBContext context, 
                                                               E example, 
                                                               String whereClause,
@@ -344,25 +392,30 @@ public abstract class OBDBObject extends OBObject  {
                                                               int ignoreFirstLines,
                                                               int maxRows,
                                                               OBAttribute[] attribs) throws OBException {
-    return findAll(context, example, whereClause, null, orderBy, hint, ignoreFirstLines, maxRows, attribs);
+    return findAll(context, example, whereClause, null, null, orderBy, hint, ignoreFirstLines, maxRows, attribs);
   }
 
-  /** Suche nach mehreren Objekten mit Hilfe einer SQL-Bedingung
-    @param context Durchzureichendes Context-Objekt
-    @param example Beispielobjekt, damit die Methode statisch sein kann.
-    @param whereClause Bedingung, muss mit WHERE beginnen
-    @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
-    @param hint Hint an den Optimizer
-    @param ignoreFirstLines Nummer der ersten Zeile (Zaehlung beginnt mit 0)
-    @param maxRows Hoechstzahl dr gelieferten Datensaetze
-    @param attribs zu selektierende Spalten
-    @return List-Objekt, das die gefundenen Objekte enthaelt
-    @throws OBException Auftretende SQL-Exceptions
-  */
+
+  /**
+   * Suche nach mehreren Objekten mit Hilfe einer SQL-Bedingung
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @param replArray Werte der Prepared-Statement-Parameter in SQL-Reihenfolge
+   * @param replTypesArray Typinformation zu den Parametern in replArray
+   * @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
+   * @param hint Hint an den Optimizer
+   * @param ignoreFirstLines Nummer der ersten Zeile (Zaehlung beginnt mit 0)
+   * @param maxRows Hoechstzahl dr gelieferten Datensaetze
+   * @param attribs zu selektierende Spalten
+   * @return List-Objekt, das die gefundenen Objekte enthaelt
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static <E extends OBObject> OBListObject<E> findAll (OBContext context, 
                                                               E example, 
                                                               String whereClause,
                                                               ArrayList<String> replArray,
+                                                              ArrayList<Integer> replTypesArray,
                                                               String orderBy,
                                                               String hint,
                                                               int ignoreFirstLines,
@@ -378,6 +431,7 @@ public abstract class OBDBObject extends OBObject  {
       return _executePreparedSqlStatement(context, example, 
                                           sqlString,
                                           replArray,
+                                          replTypesArray,
                                           orderBy, 
                                           ignoreFirstLines, maxRows, attribs);
     }
@@ -385,13 +439,16 @@ public abstract class OBDBObject extends OBObject  {
 
   // -------- Selectionsmethoden, die die Anzahl der gefundenen Objekte liefern ----
 
-  /** Suche mit Hilfe der PKs
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param pks ARRAY der Primaerschluessel
-      @return Anzahl der gefundenen Objekte
-      @throws OBException Auftretende SQL-Exceptions
-  */
+
+  /**
+   * Suche mit Hilfe der PKs
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param pks ARRAY der Primaerschluessel
+   * @return Anzahl der gefundenen Objekte
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static int count (OBContext context, 
                            OBObject example, 
                            long[] pks) throws OBException {
@@ -400,6 +457,7 @@ public abstract class OBDBObject extends OBObject  {
     final int max = 1000;
     
     ArrayList<String> replArray = new ArrayList<String>();
+    ArrayList<Integer> replTypesArray = new ArrayList<Integer>();
     
     if (pks.length<max) {
       String whereClause = " WHERE " + example.getPrimaryKeyName() + " IN ("; //$NON-NLS-1$ //$NON-NLS-2$
@@ -413,10 +471,11 @@ public abstract class OBDBObject extends OBObject  {
         else {
           whereClause+="?";
           replArray.add(String.valueOf(pks[i]));
+          replTypesArray.add(OBConstants.LONG);
         }
       }
       whereClause += ") "; //$NON-NLS-1$
-      return count(context,example,whereClause,replArray);
+      return count(context,example,whereClause,replArray,replTypesArray);
     }
     else {
       String whereClause = " WHERE " + example.getPrimaryKeyName() + " IN ("; //$NON-NLS-1$ //$NON-NLS-2$
@@ -433,20 +492,24 @@ public abstract class OBDBObject extends OBObject  {
         else {
           whereClause+="?";
           replArray.add(String.valueOf(pks[i]));
+          replTypesArray.add(OBConstants.LONG);
         }
       }
       whereClause += ") "; //$NON-NLS-1$
-      return count(context,example,whereClause,replArray);
+      return count(context,example,whereClause,replArray,replTypesArray);
     }
   }
 
-  /** Suche mit Hilfe eines Beispielobjektes
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param filter Ein Beispiel-Objekt, wie die zu suchenden aussehen sollen
-      @return Anzahl der gefundenen Objekte
-      @throws OBException Auftretende SQL-Exceptions
-  */
+
+  /**
+   * Suche mit Hilfe eines Beispielobjektes
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param filter Ein Beispiel-Objekt, wie die zu suchenden aussehen sollen
+   * @return Anzahl der gefundenen Objekte
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static int count (OBContext context, 
                            OBObject example, 
                            OBObject filter) throws OBException {
@@ -456,60 +519,79 @@ public abstract class OBDBObject extends OBObject  {
     }
     else {
       ArrayList<String> replArray = new ArrayList<String>();
-      String whereClause = filter.getWhereClauseFromFilterForPreparedStatement(null, filter.getCaseSensitive(), replArray);
-      return count(context,example,whereClause,replArray);
+      ArrayList<Integer> replTypesOutArray = new ArrayList<Integer>();
+      String whereClause = filter.getWhereClauseFromFilterForPreparedStatement(null, filter.getCaseSensitive(), replArray, replTypesOutArray);
+      return count(context,example,whereClause,replArray,replTypesOutArray);
     }
   }
 
-  /** Suche mit Hilfe einer SQL-Bedingung
-      @param context Durchzureichendes Context-Objekt
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param whereClause Bedingung, muss mit WHERE beginnen
-      @return Anzahl der gefundenen Objekte
-      @throws OBException Auftretende SQL-Exceptions
-  */
+
+  /**
+   * Suche mit Hilfe einer SQL-Bedingung
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @return Anzahl der gefundenen Objekte
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static int count (OBContext context, 
                            OBObject example, 
                            String whereClause) throws OBException {
-    return count(context,example,whereClause,null);
+    return count(context,example,whereClause,null,null);
   }
 
-  /** Suche mit Hilfe einer SQL-Bedingung
-    @param context Durchzureichendes Context-Objekt
-    @param example Beispielobjekt, damit die Methode statisch sein kann.
-    @param whereClause Bedingung, muss mit WHERE beginnen
-    @return Anzahl der gefundenen Objekte
-    @throws OBException Auftretende SQL-Exceptions
-  */
+
+  /**
+   * Suche mit Hilfe einer SQL-Bedingung
+   * 
+   * @param context Durchzureichendes Context-Objekt
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @param replArray Werte der Prepared-Statement-Parameter in SQL-Reihenfolge
+   * @param replTypesArray Typinformation zu den Parametern in replArray
+   * @return Anzahl der gefundenen Objekte
+   * @throws OBException Auftretende SQL-Exceptions
+   */
   public static int count (OBContext context, 
                            OBObject example, 
                            String whereClause,
-                           ArrayList<String> replArray) throws OBException {
+                           ArrayList<String> replArray,
+                           ArrayList<Integer> replTypesArray) throws OBException {
     String[] sqlString = getStatement(context,example, 0, whereClause, "", null); //$NON-NLS-1$
     if (OBObject.preparedStatmentLevel==OBObject.PREPAREDSTATMENTLEVEL_NONE) {
       return executeCountStatement(context, example, sqlString[1]);
     }
     else {
-      return executePreparedCountStatement(context, example, sqlString[1],replArray);
+      return executePreparedCountStatement(context, example, sqlString[1], replArray, replTypesArray);
     }
   }
 
-  /** Gibt die Lock-Connection frei
+
+  /**
+   * Gibt die Lock-Connection frei
+   * 
    * @param con
    */
   public static void giveBackLockConnection(OBConnectionInterface con) {
     logger.debug("" + con); //$NON-NLS-1$
   }
 
-  /** Setzt das Datumsformat.
-      @param newFormat Datumsformat in Oracle-Notation
+
+  /**
+   * Setzt das Datumsformat.
+   * 
+   * @param newFormat Datumsformat in Oracle-Notation
    */
   public void setDateFormat(String newFormat) {
     format=newFormat;
   }
 
-  /** Liefert das Datumsformat.
-      @return Datumsformat in Oracle-Notation
+
+  /**
+   * Liefert das Datumsformat.
+   * 
+   * @return Datumsformat in Oracle-Notation
    */
   public String getDateFormat() {
     return format;
@@ -519,14 +601,16 @@ public abstract class OBDBObject extends OBObject  {
   // ------- Kleinere Methoden -------------------------------------------------
   // ---------------------------------------------------------------------------
 
-  /** Liefert das Objekt aus der Datenbank, das den primary Key des
-      aktuellen Objektes besitzt, auch wenn im aktuellen Objekt Attribute geaendert worden sind.
-      Kann im update benutzt werden, um die alten Werte des zu aendernden Objektes zu bekommen.
-      Die Tabelle, aus der das Objekt gelesen wird, ergibt sich aus dem tableName von this
+
+  /**
+   * Liefert das Objekt aus der Datenbank, das den primary Key des aktuellen Objektes besitzt, auch wenn im aktuellen
+   * Objekt Attribute geaendert worden sind. Kann im update benutzt werden, um die alten Werte des zu aendernden
+   * Objektes zu bekommen. Die Tabelle, aus der das Objekt gelesen wird, ergibt sich aus dem tableName von this
+   * 
    * @param context
    * @return Das Objekt, wie es in der DB steht
    * @throws OBException
-  */
+   */
   public OBObject getObjectFromDB(OBContext context) throws OBException {
     return find(context, this, getPrimaryKey(),""); //$NON-NLS-1$
   }
@@ -586,8 +670,10 @@ public abstract class OBDBObject extends OBObject  {
     return hide(retVal.toString(),attArr);
   }
 
+
   /**
    * Liefert den naechsten Wert der Sequenz zur angegebenen Tabelle
+   * 
    * @param context
    * @param projectSchema Projekt, zu dem die Sequenz gehoert, z.B. "ipnet"
    * @param sequenceName
@@ -625,6 +711,7 @@ public abstract class OBDBObject extends OBObject  {
 
   /**
    * Liefert den aktuellen Wert der Sequenz zur angegebenen Tabelle
+   * 
    * @param context
    * @param projectSchema Projekt, zu dem die Sequenz gehoert, z.B. "ipnet"
    * @param sequenceName
@@ -662,7 +749,10 @@ public abstract class OBDBObject extends OBObject  {
   // ------- Fuer das Select benoetigte Methoden -------------------------------
   // ---------------------------------------------------------------------------
 
-  /** Baut den kompletten SQL-Befehl (au&szlig;er ORDER BY) zusammen.
+
+  /**
+   * Baut den kompletten SQL-Befehl (au&szlig;er ORDER BY) zusammen.
+   * 
    * @param context
    * @param example
    * @param key
@@ -671,18 +761,26 @@ public abstract class OBDBObject extends OBObject  {
    * @param attribs
    * @return Kompleter SQL-Befehl in den Varianten select [0] und count [1]
    * @throws OBException
-  */
+   */
   private static String[] getStatement(OBContext context,
                                        OBObject example, 
                                        long key, String whereClause, 
                                        String hint,
                                        OBAttribute[] attribs) throws OBException {
+    boolean doDataPrivacy = false;  // muss die WHERE Clause dataPrivacyClass beruecksichtigen (per Default: nein) 
     String attribSelect = ""; //$NON-NLS-1$
     String sqlString = ""; //$NON-NLS-1$
     attribSelect = "SELECT "; //$NON-NLS-1$
     
     if (hint!=null && hint.length()>0) {
-      attribSelect += hint + " "; //$NON-NLS-1$
+      // Check hint for DPC_HINT
+      if (hint.contains(DPC_HINT)) {
+        doDataPrivacy = true;
+        hint = hint.replaceFirst(DPC_HINT_REGEX, "").trim();  // den DPC_HINT wieder entfernen 
+      }
+      if (hint.length() > 0) {
+        attribSelect += hint + " "; //$NON-NLS-1$
+      }
     }
 
     if (attribs != null) {
@@ -717,7 +815,11 @@ public abstract class OBDBObject extends OBObject  {
       sqlString = attribSelect + " " + whereClause; //$NON-NLS-1$
       sqlStringCount += " " + whereClause; //$NON-NLS-1$
     }
-    return new String[] {sqlString,sqlStringCount};
+    String[] sqls = new String[]{sqlString,sqlStringCount};
+    if (doDataPrivacy) { // soll auf Basis von dataPrivacyClass gefiltert werden?
+      return handleDataPrivacy(context, sqls);
+    }
+    return sqls;  // keine Beruecksichtigung der dataPrivacyClass
   }
 
   
@@ -739,18 +841,19 @@ public abstract class OBDBObject extends OBObject  {
   }
   
   
-  /** Methode, die ein SQL-Select ausfuehrt
+  /**
+   * Methode, die ein SQL-Select ausfuehrt
+   * 
    * @param context
-      @param example Beispielobjekt, benoetigt fuer Typ-Informationen
-      @param sqlStringArray SQL-Statement ohne ORDER BY-Clause fuer select[0] und count[1]
-      @param orderBy ORDER BY-Clause
+   * @param example Beispielobjekt, benoetigt fuer Typ-Informationen
+   * @param sqlStringArray SQL-Statement ohne ORDER BY-Clause fuer select[0] und count[1]
+   * @param orderBy ORDER BY-Clause
    * @param ignoreFirstLines Anzahl der Zeilen, die am Anfang uebersprungen werden sollen
-      @param maxRows Maximale Anzahl selektierter Zeilen
-      @param attribs Array zu Selektierender Spalten - null bedeutet: Nimm default
-      @return ListenObject mit gefundenen Werten
+   * @param maxRows Maximale Anzahl selektierter Zeilen
+   * @param attribs Array zu Selektierender Spalten - null bedeutet: Nimm default
+   * @return ListenObject mit gefundenen Werten
    * @throws OBException
    */
-  @SuppressWarnings("unchecked")
   public static <E extends OBObject> OBListObject<E> _executeSqlStatement(OBContext context,
                                                                           E example, 
                                                                           String[] sqlStringArray,
@@ -777,7 +880,8 @@ public abstract class OBDBObject extends OBObject  {
       stmt = corCon.createStatement();
       OBAttribute a;
       count = 0;
-      Class<? extends OBObject> cl = example.getClass();
+      @SuppressWarnings("unchecked")
+      Class<? extends E> cl = (Class<? extends E>) example.getClass();
       ResultSet rs = stmt.executeQuery(sqlString);
       String value = ""; //$NON-NLS-1$
       E to;
@@ -791,7 +895,8 @@ public abstract class OBDBObject extends OBObject  {
             rs.next() && count<maxRows
             ) {
         // hier wird reflection benutzt!
-        to = (E) cl.newInstance();
+        to = cl.getDeclaredConstructor().newInstance();
+
         
         if (attribs != null) {
           to.attArr = new OBAttribute[attribs.length];
@@ -918,22 +1023,27 @@ public abstract class OBDBObject extends OBObject  {
     return res;
   }
 
-  /** Methode, die ein SQL-Select ausfuehrt
+
+  /**
+   * Methode, die ein SQL-Select ausfuehrt
+   * 
    * @param context
-      @param example Beispielobjekt, benoetigt fuer Typ-Informationen
-      @param sqlStringArray SQL-Statement ohne ORDER BY-Clause fuer select[0] und count[1]
-      @param orderBy ORDER BY-Clause
+   * @param example Beispielobjekt, benoetigt fuer Typ-Informationen
+   * @param sqlStringArray SQL-Statement ohne ORDER BY-Clause fuer select[0] und count[1]
+   * @param replArray Werte der Prepared-Statement-Parameter in SQL-Reihenfolge
+   * @param replTypesArray Typinformation zu den Parametern in replArray
+   * @param orderBy ORDER BY-Clause
    * @param ignoreFirstLines Anzahl der Zeilen, die am Anfang uebersprungen werden sollen
-      @param maxRows Maximale Anzahl selektierter Zeilen
-      @param attribs Array zu Selektierender Spalten - null bedeutet: Nimm default
-      @return ListenObject mit gefundenen Werten
+   * @param maxRows Maximale Anzahl selektierter Zeilen
+   * @param attribs Array zu Selektierender Spalten - null bedeutet: Nimm default
+   * @return ListenObject mit gefundenen Werten
    * @throws OBException
    */
-  @SuppressWarnings("unchecked")
   public static <E extends OBObject> OBListObject<E> _executePreparedSqlStatement(OBContext context,
                                                                                   E example, 
                                                                                   String[] sqlStringArray,
                                                                                   ArrayList<String> replArray,
+                                                                                  ArrayList<Integer> replTypesArray,
                                                                                   String orderBy,
                                                                                   int ignoreFirstLines,
                                                                                   int maxRows,
@@ -955,12 +1065,25 @@ public abstract class OBDBObject extends OBObject  {
         corCon = ((OBDBObject)example).getCorrectConnection(context);
       }
       stmt = corCon.prepareStatement(sqlString);
-      for (int i = 0; replArray!=null && i < replArray.size(); i++) {
-        stmt.setString(i+1, replArray.get(i));
+      for (int i = 0; replArray != null && i < replArray.size(); i++) {
+        switch (replTypesArray.get(i)) {
+          case OBConstants.INTEGER :
+            stmt.setInt(i + 1, Integer.parseInt(replArray.get(i)));
+            break;
+          case OBConstants.LONG :
+            stmt.setLong(i + 1, Long.parseLong(replArray.get(i)));
+            break;
+          case OBConstants.DOUBLE :
+            stmt.setDouble(i + 1, Double.parseDouble(replArray.get(i)));
+            break;
+          default :
+            stmt.setString(i + 1, replArray.get(i));
+        }
       }
       OBAttribute a;
       count = 0;
-      Class<? extends OBObject> cl = example.getClass();
+      @SuppressWarnings("unchecked")
+      Class<? extends E> cl = (Class<? extends E>) example.getClass();
       ResultSet rs = stmt.executeQuery();
       String value = ""; //$NON-NLS-1$
       E to;
@@ -974,7 +1097,7 @@ public abstract class OBDBObject extends OBObject  {
             rs.next() && count<maxRows
             ) {
         // hier wird reflection benutzt!
-        to = (E) cl.newInstance();
+        to = cl.getDeclaredConstructor().newInstance();
         
         if (attribs != null) {
           to.attArr = new OBAttribute[attribs.length];
@@ -1061,7 +1184,7 @@ public abstract class OBDBObject extends OBObject  {
             sqlStringArray.length>1 && 
             sqlStringArray[1]!=null && 
             sqlStringArray[1].length()>0) {
-          res.setTotalLines(executePreparedCountStatement(context,example,sqlStringArray[1],replArray));
+          res.setTotalLines(executePreparedCountStatement(context,example,sqlStringArray[1],replArray,replTypesArray));
         }
       } 
       catch (Exception e) {
@@ -1101,11 +1224,14 @@ public abstract class OBDBObject extends OBObject  {
     return res;
   }
 
-  /** Methode, die ein SQL-Select ausfuehrt, um die vorhandenen Anfangsbuchstaben zu finden
-   * @param context 
+
+  /**
+   * Methode, die ein SQL-Select ausfuehrt, um die vorhandenen Anfangsbuchstaben zu finden
+   * 
+   * @param context
    * @param nameGroupByAttr Von diesem Attribut werden die Initialen gesucht
    * @param filter Aus diesem View wird selektiert (Tabelle tut es auch), dabei wird es auch als Filter benutzt.
-   * @return Liste der vorhandenen Anfangsbuchstaben 
+   * @return Liste der vorhandenen Anfangsbuchstaben
    * @throws OBException
    */
   public static HashSet<String> findInitials(OBContext context,
@@ -1115,8 +1241,10 @@ public abstract class OBDBObject extends OBObject  {
     
   }
   
+
   /**
    * Liefert die SQL-Technisch korrekte Substitution, um einen Anfangsbuchsteben in A-Z zu erhalten
+   * 
    * @param nameGroupByAttr Spalte, deren Anfangsbuchstabe gesucht wird
    * @return Komplizierten sql-Teilstring.
    */
@@ -1124,12 +1252,15 @@ public abstract class OBDBObject extends OBObject  {
     return "UPPER(SUBSTR(utl_raw.cast_to_varchar2(nlssort(SUBSTR(" + nameGroupByAttr + ",1,1), 'nls_sort=''binary_ai''')),1,1))";//$NON-NLS-1$//$NON-NLS-2$
   }
   
-  /** Methode, die ein SQL-Select ausfuehrt, um die vorhandenen Anfangsbuchstaben zu finden
-   * @param context 
+
+  /**
+   * Methode, die ein SQL-Select ausfuehrt, um die vorhandenen Anfangsbuchstaben zu finden
+   * 
+   * @param context
    * @param nameGroupByAttr Von diesem Attribut werden die Initialen gesucht
    * @param wcClause Einschraenkung
    * @param view Aus diesem View wird selektiert (Tabelle tut es auch)
-   * @return Liste der vorhandenen Anfangsbuchstaben 
+   * @return Liste der vorhandenen Anfangsbuchstaben
    * @throws OBException
    */
   public static HashSet<String> findInitials(OBContext context,
@@ -1200,11 +1331,14 @@ public abstract class OBDBObject extends OBObject  {
   // ------- Methoden speziell fuer die count-Abfragen -------------------------
   // ---------------------------------------------------------------------------
 
-  /** Methode, die ein SQL-Select count(*) ausfuehrt
+
+  /**
+   * Methode, die ein SQL-Select count(*) ausfuehrt
+   * 
    * @param context
-      @param example Beispielobjekt, benoetigt fuer Typ-Informationen
-      @param sqlStringIn SQL-Statement
-      @return Anzahl der gefundenen Datensaetze
+   * @param example Beispielobjekt, benoetigt fuer Typ-Informationen
+   * @param sqlStringIn SQL-Statement
+   * @return Anzahl der gefundenen Datensaetze
    * @throws OBException
    */
   private static int executeCountStatement(OBContext context, 
@@ -1260,17 +1394,21 @@ public abstract class OBDBObject extends OBObject  {
     }
   }
 
-  /** Methode, die ein SQL-Select count(*) ausfuehrt
+
+  /**
+   * Methode, die ein SQL-Select count(*) ausfuehrt
+   * 
    * @param context
-      @param example Beispielobjekt, benoetigt fuer Typ-Informationen
-      @param sqlStringIn SQL-Statement
-      @return Anzahl der gefundenen Datensaetze
+   * @param example Beispielobjekt, benoetigt fuer Typ-Informationen
+   * @param sqlStringIn SQL-Statement
+   * @return Anzahl der gefundenen Datensaetze
    * @throws OBException
    */
   private static int executePreparedCountStatement(OBContext context, 
                                                    OBObject example,
                                                    String sqlStringIn,
-                                                   ArrayList<String> replArray) throws OBException {
+                                                   ArrayList<String> replArray,
+                                                   ArrayList<Integer> replTypesArray) throws OBException {
     String sqlString = replaceProjectSchemata(context,sqlStringIn);
     logger.debug(XynaContextFactory.getSessionData(context) + 
                  example.getTableName()+" : "+getPreparedStatementStringForDebug(sqlString, replArray, null, OBAttribute.NULL, -1, new OBAttribute[0])); //$NON-NLS-1$ 
@@ -1282,7 +1420,19 @@ public abstract class OBDBObject extends OBObject  {
       }
       stmt = corCon.prepareStatement(sqlString);
       for (int i = 0; replArray!=null &&  i < replArray.size(); i++) {
-        stmt.setString(i+1, replArray.get(i));
+        switch (replTypesArray.get(i)) {
+          case OBConstants.INTEGER :
+            stmt.setInt(i + 1, Integer.parseInt(replArray.get(i)));
+            break;
+          case OBConstants.LONG :
+            stmt.setLong(i + 1, Long.parseLong(replArray.get(i)));
+            break;           
+          case OBConstants.DOUBLE :
+            stmt.setDouble(i + 1, Double.parseDouble(replArray.get(i)));
+            break;
+          default :
+            stmt.setString(i + 1, replArray.get(i));
+        }
       }
       ResultSet rs = stmt.executeQuery();
       int count = -1;
@@ -1324,12 +1474,15 @@ public abstract class OBDBObject extends OBObject  {
     }
   }
 
-  /** Methode, die das Aktuelle Datum der DB erfragt
+
+  /**
+   * Methode, die das Aktuelle Datum der DB erfragt
+   * 
    * @param context
-     @param format Format, in dem die Zeit geliefert werden soll
-     @return Anzahl der gefundenen Datensaetze
+   * @param format Format, in dem die Zeit geliefert werden soll
+   * @return Anzahl der gefundenen Datensaetze
    * @throws OBException
-  */
+   */
   public static String getCurrentTime(OBContext context, 
                                       String format) throws OBException {
     Statement stmt = null;
@@ -1383,9 +1536,9 @@ public abstract class OBDBObject extends OBObject  {
   // ---------------------------------------------------------------------------
   
   
-  /** 
-   * Methode zur globalen Fehlerbehandlung. 
-   * Hier werden die Oracle-Fehlermeldungen in eine lesbarere Form uebersetzt.
+  /**
+   * Methode zur globalen Fehlerbehandlung. Hier werden die Oracle-Fehlermeldungen in eine lesbarere Form uebersetzt.
+   * 
    * @param context Durchzureichendes Context-Objekt
    * @param e Die zu behandelnde Exception
    * @param con Connection zur Datenbank
@@ -1436,14 +1589,16 @@ public abstract class OBDBObject extends OBObject  {
   }
 
 
-  /** Wird von handleSQLException fuer ORA-00001 - Meldungen benutzt. Ermittelt die Namen der verletzten
-      Constraints und baut diese in eine Fehlermeldung ein.
+  /**
+   * Wird von handleSQLException fuer ORA-00001 - Meldungen benutzt. Ermittelt die Namen der verletzten Constraints und
+   * baut diese in eine Fehlermeldung ein.
+   * 
    * @param context Durchzureichendes Context-Objekt
    * @param e Die zu behandelnde Exception
    * @param con Connection zur Datenbank
-      @return String fuer die Ausgabe in einer umgewandelten Form
+   * @return String fuer die Ausgabe in einer umgewandelten Form
    * @throws OBException
-  */
+   */
   private static String handleUnique(OBContext context, SQLException e, OBConnectionInterface con) throws OBException {
     String help = e.getMessage();
     String constrName = help.substring(help.indexOf(".") + 1, help.indexOf(")")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -1498,14 +1653,16 @@ public abstract class OBDBObject extends OBObject  {
   }
   
 
-  /** Wird von handleSQLException fuer ORA-01400 - Meldungen benutzt. Ermittelt die Namen des verletzten
-      Constraints und baut diesen in eine Fehlermeldung ein.
+  /**
+   * Wird von handleSQLException fuer ORA-01400 - Meldungen benutzt. Ermittelt die Namen des verletzten Constraints und
+   * baut diesen in eine Fehlermeldung ein.
+   * 
    * @param context Durchzureichendes Context-Objekt
    * @param e Die zu behandelnde Exception
    * @param con Connection zur Datenbank
-      @return String fuer die Ausgabe in einer umgewandelten Form
+   * @return String fuer die Ausgabe in einer umgewandelten Form
    * @throws OBException
-  */
+   */
   private static String handleNotNull(OBContext context, SQLException e, OBConnectionInterface con)  throws OBException {
     String msg = e.getMessage(); 
     String help = msg.substring(msg.indexOf(".") + 2, msg.indexOf(")")-1); //$NON-NLS-1$ //$NON-NLS-2$
@@ -1523,21 +1680,25 @@ public abstract class OBDBObject extends OBObject  {
   }
 
  
-  /** Wird von handleSQLException fuer ORA-01400 - Meldungen benutzt. Ermittelt die Namen des verletzten
-      Constraints und baut diesen in eine Fehlermeldung ein.
-      @param e Die zu behandelnde Exception
-      @param con Connection zur Datenbank
-      @return String fuer die Ausgabe in einer umgewandelten Form
+  /**
+   * Wird von handleSQLException fuer ORA-01400 - Meldungen benutzt. Ermittelt die Namen des verletzten Constraints und
+   * baut diesen in eine Fehlermeldung ein.
+   * 
+   * @param e Die zu behandelnde Exception
+   * @param con Connection zur Datenbank
+   * @return String fuer die Ausgabe in einer umgewandelten Form
    * @throws OBException
-  */
+   */
   private static String handleConnectionLost(SQLException e)  throws OBException {
     logger.debug("handleConnectionLost",e);//$NON-NLS-1$
     return OBConstants.CONNECTION_LOST;
   }
 
-  /** 
-   * Wird von handleSQLException fuer ORA-02091 - Meldungen benutzt. 
-   * Ermittelt die Namen des verletzten Constraints und baut diesen in eine Fehlermeldung ein.
+
+  /**
+   * Wird von handleSQLException fuer ORA-02091 - Meldungen benutzt. Ermittelt die Namen des verletzten Constraints und
+   * baut diesen in eine Fehlermeldung ein.
+   * 
    * @param context Durchzureichendes Context-Objekt
    * @param e Die zu behandelnde Exception
    * @param con Connection zur Datenbank
@@ -1559,14 +1720,16 @@ public abstract class OBDBObject extends OBObject  {
   }
 
 
-  /** Wird von handleSQLException fuer ORA-02290 - Meldungen benutzt. Ermittelt die Namen des verletzten
-      Constraints und baut diesen in eine Fehlermeldung ein.
+  /**
+   * Wird von handleSQLException fuer ORA-02290 - Meldungen benutzt. Ermittelt die Namen des verletzten Constraints und
+   * baut diesen in eine Fehlermeldung ein.
+   * 
    * @param context Durchzureichendes Context-Objekt
    * @param e Die zu behandelnde Exception
    * @param con Connection zur Datenbank
-      @return String fuer die Ausgabe in einer umgewandelten Form
+   * @return String fuer die Ausgabe in einer umgewandelten Form
    * @throws OBException
-  */
+   */
   private static String handleCheck(OBContext context, SQLException e, OBConnectionInterface con)  throws OBException {
     String s = e.getMessage();
     String constrName = s.substring(s.indexOf(".") + 1 , s.indexOf(")")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -1578,14 +1741,17 @@ public abstract class OBDBObject extends OBObject  {
     return back;
   }
 
-  /** Wird von handleSQLException fuer ORA-02292 - Meldungen benutzt. Ermittelt die Namen des verletzten
-      Constraints und baut diesen in eine Fehlermeldung ein.
+
+  /**
+   * Wird von handleSQLException fuer ORA-02292 - Meldungen benutzt. Ermittelt die Namen des verletzten Constraints und
+   * baut diesen in eine Fehlermeldung ein.
+   * 
    * @param context Durchzureichendes Context-Objekt
    * @param e Die zu behandelnde Exception
    * @param con Connection zur Datenbank
-      @return String fuer die Ausgabe in einer umgewandelten Form
+   * @return String fuer die Ausgabe in einer umgewandelten Form
    * @throws OBException
-  */
+   */
   private static String handleChildRecord(OBContext context, SQLException e, OBConnectionInterface con)  throws OBException {
     String s = e.getMessage();
     String constrName = s.substring(s.indexOf(".") + 1 , s.indexOf(")")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -1597,14 +1763,17 @@ public abstract class OBDBObject extends OBObject  {
     return back;
   }
 
-  /** Wird von handleSQLException fuer ORA-02291 - Meldungen benutzt. Ermittelt die Namen des verletzten
-      Constraints und baut diesen in eine Fehlermeldung ein.
+
+  /**
+   * Wird von handleSQLException fuer ORA-02291 - Meldungen benutzt. Ermittelt die Namen des verletzten Constraints und
+   * baut diesen in eine Fehlermeldung ein.
+   * 
    * @param context Durchzureichendes Context-Objekt
    * @param e Die zu behandelnde Exception
    * @param con Connection zur Datenbank
-      @return String fuer die Ausgabe in einer umgewandelten Form
+   * @return String fuer die Ausgabe in einer umgewandelten Form
    * @throws OBException
-  */
+   */
   private static String handleParentRecord(OBContext context, SQLException e, OBConnectionInterface con)  throws OBException {
     String s = e.getMessage();
     String constrName = s.substring(s.indexOf(".") + 1 , s.indexOf(")")); //$NON-NLS-1$ //$NON-NLS-2$
@@ -1616,9 +1785,10 @@ public abstract class OBDBObject extends OBObject  {
     return back;
   }
   
+
   /**
-   *
    * Die urspruengliche Methode wurde in _executeSqlStatement umbenannt.
+   * 
    * @param context
    * @param example
    * @param sqlString
@@ -1637,6 +1807,103 @@ public abstract class OBDBObject extends OBObject  {
                                                                          int maxRows,
                                                                          OBAttribute[] attribs) throws OBException {
     return _executeSqlStatement(context, example, sqlString, orderBy, ignoreFirstLines, maxRows, attribs);
+  }
+  
+  
+  
+  /**
+   * Behandlung der dataPrivacyClass: Falls im sqlString ein 'dataPrivacyClass' Attribut vorhanden ist, wird die WHERE
+   * Clause um ein 'dataPrivacyClass=...' bzw. dataPrivacyClass IN (...)' entsprechend erweitert. Der oder die
+   * dataPrivacyClass Werte kommen dabei aus dem Staff Objekt und werden in einem OBContext Attribut transportiert.
+   * 
+   * @param context
+   * @param sqlString
+   * @return
+   */
+  public static String[] handleDataPrivacy(OBContext context, String[] sqlString) {
+    if (sqlString == null || sqlString.length < 1 || !sqlString[0].contains(DPC)) {  // enthaelt der erste Sql String "dataprivacyClass"?
+      return sqlString;     // nein, dann sqlString unveraendert zurueck
+    }
+    Object dpcList = null;
+    dpcList = context.getAttribute(DPC_LIST);  // besitzt der OBContext ein solches Attribut? (es sind die "Leserechte" des Staff Objekts)
+    if (null == dpcList) {  // Ersetzung/Erweiterung der WHERE Clause findet nur statt, wenn wir auch Staff-Leserecht Werte haben
+      return sqlString;     // ansonsten sqlString unveraendert zurueck
+    }
+    String tableOrViewName = "";  // Wird im ersten Schritt gesetzt
+    // wir suchen den Tabellen- oder View Namen im ersten sqlString
+    Matcher tvMatcher = tabOrViewPattern.matcher(sqlString[0].toUpperCase()); 
+    if (tvMatcher.find()) {  
+      tableOrViewName = tvMatcher.group(1);  // das ist der Name der Tabelle oder des Views, z.B. "ADMIN.EBSACCESSSELECT"
+    }
+    String dpcWhere = "";  // "DPC-WhereClause", die sich aus dem ersten String im sqlString Array (das ist das SELECT "*" ...) ergibt
+    for (int i = 0; i < sqlString.length; i++) {  // wir suchen im SQL-String Vorkommen von "dataPrivacyClass[0-9]?"
+      Matcher dpcMatcher = dpcPattern.matcher(sqlString[i]);  // es wird auf "dataPrivacyClass\\d?[^\\w]" geprueft, also nur dataPrivacyClass<n> (kein weiterer Buchstabe darf folgen)
+      if (dpcMatcher.find()) {  // gibt es (mind. einmal) "dataPrivacyClass" im SQL-String
+        StringBuilder whereClause = new StringBuilder();
+        do {  // Loop, da es mehr als ein dataPrivacyClass Vorkommen geben kann
+          String dpcAttrName = dpcMatcher.group(1);  // "dataPrivacyClass[0-9]?"
+          String where = getWhereClauseFromStringlist(dpcAttrName, dpcList.toString(), false /* kein WHERE Prefix */);
+          if (whereClause.length() > 0) whereClause.append(" AND ");
+          whereClause.append(where);
+        } while (dpcMatcher.find()); // Suche das naechste Vorkommen von "dataPrivacyClass"
+        dpcWhere = whereClause.toString();
+      }
+      else {  // Im SELECT ... wurde kein "dataPrivacyClass" gefunden.
+        /* Auskommentiert, da es z.T. ein Performance Problem mit "SELECT COUNT(*) FROM ... WHERE dataPrivacyClass IN (...)"
+         * gibt, konkret mit dem View VAIDA_HostRecord.
+        // I.A. ist das der SELECT COUNT(*) sqlString. Aber auch hier muss die "DPC-WhereClause" ergaenzt werden.
+        if (i > 0 && sqlString[i].toUpperCase().contains(tableOrViewName)) {  // es ist eine SELECT auf die gleiche Tabelle oder View
+          // ok, es ist ein SELECT auf die gleichen Tabelle / View
+          // wir benutzen die WHERE Clause vom "Vorgaenger", also ntbd.
+        }
+        else {  // hm, SELECT auf andere Tabelle / View (-> dieser Fall sollte nicht vorkommen)
+          dpcWhere = "";  // dann passt die WHERE Clause vom Vorgaenger (wahrscheinlich) nicht
+        }
+        */
+        dpcWhere = "";  // keine Erweiterung/Ersetzung in der WHERE Clause dieses Statements
+      }
+      if (dpcWhere.length() > 0) {  // es gibt 'was zu ersetzen
+        Matcher m = oneisonePattern.matcher(sqlString[i]);  // WHERE 1 = 1  vorhanden? dann durch die dataPrivacyClass WHERE Clause ersetzen
+        if (m.find()) {
+          sqlString[i] = m.replaceFirst("WHERE " + dpcWhere);
+        } 
+        else {  // kein WHERE 1 = 1
+          m = wherePattern.matcher(sqlString[i]);  // wir suchen das erste ... WHERE ...
+          if (m.find()) {
+            sqlString[i] = m.replaceFirst("WHERE " + dpcWhere + " AND ");  // wir ersetzen das 'WHERE ' durch die neue WHERE Clause und ein verbindendes AND
+          }
+        } 
+      }
+    }
+    return sqlString;
+  }
+  
+  
+  /**
+   * Liefert eine WHERE Clause fuer einen attributeName und eine kommagetrennte Liste WHERE attributeName>='<string>',
+   * wenn die Liste nur eine Element enthaelt, WHERE attributeName IN ('s1', 's2', ...), wenn sie mehrere enthaelt oder
+   * WHERE 1=1, wenn attributeName und/oder stringList leer sind
+   * 
+   * @param attributeName
+   * @param stringList
+   * @return
+   */
+  public static String getWhereClauseFromStringlist(String attributeName, String stringList, boolean where) {
+    if (null == attributeName || attributeName.length() < 1 || null == stringList || stringList.length() < 1) {
+      return where ? "WHERE 1=1 " : " 1=1 ";  // keine Einschraenkung
+    }
+    String[] a = stringList.split(";");
+    ArrayList<String> l = new ArrayList<String>();
+    for (String v: a) { if (v.length() > 0) l.add(v); }
+    if (l.size() == 1) {  // genau ein Wert
+      return String.format("%s %s='%s' ", (where ? "WHERE" : ""), attributeName, l.get(0));
+    }
+    StringBuffer sb = new StringBuffer("");
+    for (int i = 0; i < l.size(); i++) {
+      if (i > 0) sb.append(",");
+      sb.append("'").append(l.get(i)).append("'");
+    }
+    return String.format("%s %s IN (%s) ", (where ? "WHERE" : ""), attributeName, sb.toString());
   }
 }
 

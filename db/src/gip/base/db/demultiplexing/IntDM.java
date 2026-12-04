@@ -23,7 +23,6 @@ import gip.base.db.OBContext;
 
 public class IntDM {
 
-  @SuppressWarnings("unused")
   public static IntDTO convertTkToDTO(OBContext context, int retVal, long usedFor) {
     IntDTO dto = new IntDTO();
     dto.setInt(retVal);

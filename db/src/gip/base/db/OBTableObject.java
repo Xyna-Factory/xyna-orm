@@ -67,7 +67,9 @@ public abstract class OBTableObject extends OBDBObject {
   }
   
   
-  /** Sind in den Gen-Klassen implementiert.
+  /**
+   * Sind in den Gen-Klassen implementiert.
+   * 
    * @return Details
    */
   protected String tableDetails() {
@@ -121,8 +123,9 @@ public abstract class OBTableObject extends OBDBObject {
   }
 
   
-  /** 
+  /**
    * Fuehrt ein CallableStatement auf einer Connection aus
+   * 
    * @param con
    * @param sqlString
    * @throws OBException
@@ -151,8 +154,9 @@ public abstract class OBTableObject extends OBDBObject {
   } 
   
   
-  /** Fuehrt ein DQL-Statement aus (ohne commit).
-      Grund fuer die Einfuerung: Performanz bei Massen-Updates
+  /**
+   * Fuehrt ein DQL-Statement aus (ohne commit). Grund fuer die Einfuerung: Performanz bei Massen-Updates
+   * 
    * @param context
    * @param sqlString SQL-String fuer ein DQL-Statement
    * @return Gefundenen Long-Wert
@@ -195,15 +199,15 @@ public abstract class OBTableObject extends OBDBObject {
   }
 
   
-  /** Einfuegen eines neuen Datensatzes in die Datenbank.
-      Zum Einfuegen werden die aktuellen Daten in den Attributen verwendet.
-      Ueber eine sequence wird automatisch einer neuer Schluessel bestimmt.
-      Der primary key des eingefuegten Datensatzes wird im zugehoerigen
-      Attribut der Tabelle gespeichert, d.h. nach dem insert kann man sofort sowohl
-      auf primaryKeyAtt als auch auf das Attribut des primary keys direkt zugreifen.
+  /**
+   * Einfuegen eines neuen Datensatzes in die Datenbank. Zum Einfuegen werden die aktuellen Daten in den Attributen
+   * verwendet. Ueber eine sequence wird automatisch einer neuer Schluessel bestimmt. Der primary key des eingefuegten
+   * Datensatzes wird im zugehoerigen Attribut der Tabelle gespeichert, d.h. nach dem insert kann man sofort sowohl auf
+   * primaryKeyAtt als auch auf das Attribut des primary keys direkt zugreifen.
+   * 
    * @param context
    * @throws OBException
-  */
+   */
   private final void insertInternal(OBContext context) throws OBException {
     Statement stmt = null;
     PreparedStatement pStmt = null;
@@ -323,13 +327,12 @@ public abstract class OBTableObject extends OBDBObject {
     }
   }
 
+
   /**
-   * Einfuegen eines neuen Datensatzes in die Datenbank. Zum Einfuegen werden
-   * die aktuellen Daten in den Attributen verwendet. Ueber eine sequence wird
-   * automatisch einer neuer Schluessel bestimmt. Der primary key des
-   * eingefuegten Datensatzes wird im zugehoerigen Attribut der Tabelle
-   * gespeichert, d.h. nach dem insert kann man sofort sowohl auf primaryKeyAtt
-   * als auch auf das Attribut des primary keys direkt zugreifen.
+   * Einfuegen eines neuen Datensatzes in die Datenbank. Zum Einfuegen werden die aktuellen Daten in den Attributen
+   * verwendet. Ueber eine sequence wird automatisch einer neuer Schluessel bestimmt. Der primary key des eingefuegten
+   * Datensatzes wird im zugehoerigen Attribut der Tabelle gespeichert, d.h. nach dem insert kann man sofort sowohl auf
+   * primaryKeyAtt als auch auf das Attribut des primary keys direkt zugreifen.
    * 
    * @param context
    * @throws OBException
@@ -352,11 +355,14 @@ public abstract class OBTableObject extends OBDBObject {
           pStmt.setNull(i+1, replTypesArray.get(i));
         }
         else {
-          if (replTypesArray.get(i)==Types.INTEGER) {
-            pStmt.setLong(i+1, Long.parseLong(replArray.get(i)));
+          if (replTypesArray.get(i) == Types.INTEGER) {
+            pStmt.setLong(i + 1, Long.parseLong(replArray.get(i)));
+          }
+          else if (replTypesArray.get(i) == Types.DOUBLE) {
+            pStmt.setDouble(i + 1, Double.parseDouble(replArray.get(i)));
           }
           else {
-            pStmt.setString(i+1, replArray.get(i));
+            pStmt.setString(i + 1, replArray.get(i));
           }
         }
       }
@@ -477,17 +483,18 @@ public abstract class OBTableObject extends OBDBObject {
     }
   }
 
-  /** Aendert Datensaetze in der Datenbank.
-      Falls key>0 wird der Datensatz mit ID=key geaendert, sonst Exception
-      Ein Update erfolgt nur, falls der Wert von lockRow=lock ist.
-      Zum Update werden die aktuellen Werte int attVector verwendet.
-      Zurueckgegeben wird der Wert des Locks fuer key.
+
+  /**
+   * Aendert Datensaetze in der Datenbank. Falls key>0 wird der Datensatz mit ID=key geaendert, sonst Exception Ein
+   * Update erfolgt nur, falls der Wert von lockRow=lock ist. Zum Update werden die aktuellen Werte int attVector
+   * verwendet. Zurueckgegeben wird der Wert des Locks fuer key.
+   * 
    * @param context
    * @param key
    * @param lock
    * @return
    * @throws OBException
-  */
+   */
   private int updateInternal(OBContext context, long key, long lock) throws OBException {
     int staffId = getLock(context, key);
     
@@ -617,10 +624,10 @@ public abstract class OBTableObject extends OBDBObject {
     }
   }
 
+
   /**
-   * Aendert Datensaetze in der Datenbank. Falls key>0 wird der Datensatz mit
-   * ID=key geaendert, sonst Exception Ein Update erfolgt nur, falls der Wert
-   * von lockRow=lock ist. Zum Update werden die aktuellen Werte int attVector
+   * Aendert Datensaetze in der Datenbank. Falls key>0 wird der Datensatz mit ID=key geaendert, sonst Exception Ein
+   * Update erfolgt nur, falls der Wert von lockRow=lock ist. Zum Update werden die aktuellen Werte int attVector
    * verwendet. Zurueckgegeben wird der Wert des Locks fuer key.
    * 
    * @param context
@@ -705,6 +712,9 @@ public abstract class OBTableObject extends OBDBObject {
         else {
           if (replTypesArray.get(i)==Types.INTEGER) {
             pStmt.setLong(i+1, Long.parseLong(replArray.get(i)));
+          }
+          else if (replTypesArray.get(i)==Types.DOUBLE) {
+            pStmt.setDouble(i+1, Double.parseDouble(replArray.get(i)));
           }
           else {
             pStmt.setString(i+1, replArray.get(i));
@@ -811,13 +821,14 @@ public abstract class OBTableObject extends OBDBObject {
     }
   }
 
-  /** Loescht das aktuelle Objekt in der Datenbank.
-      Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
-      Diese Methode kann ueberschrieben werden, falls beim Loeschen
-      mittels XOBDeleteSelect Rueckfragen gestellt werden sollen.
+
+  /**
+   * Loescht das aktuelle Objekt in der Datenbank. Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist. Diese
+   * Methode kann ueberschrieben werden, falls beim Loeschen mittels XOBDeleteSelect Rueckfragen gestellt werden sollen.
+   * 
    * @param context
    * @throws OBException
-  */
+   */
   public void delete(OBContext context) throws OBException{
     if (primaryKeyAtt.isNull()) {
       throw new OBException (OBException.OBErrorNumber.objectNotSet);
@@ -825,14 +836,15 @@ public abstract class OBTableObject extends OBDBObject {
     delete(context,getPrimaryKey());  
   }
 
-  /** Loescht Datensaetze in der Datenbank.
-      Falls key>0 wird der Datensatz mit ID=key geloescht,
-      ansonsten alle Datensaetze gemaess wherClause.
-      Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
+
+  /**
+   * Loescht Datensaetze in der Datenbank. Falls key>0 wird der Datensatz mit ID=key geloescht, ansonsten alle
+   * Datensaetze gemaess wherClause. Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
+   * 
    * @param context
    * @param key
    * @throws OBException
-  */
+   */
   private void delete(OBContext context, long key) throws OBException {
     int staffId = getLock(context, key);
     if (staffId == OBConstants.IRREGULAR_INT) {
@@ -910,13 +922,15 @@ public abstract class OBTableObject extends OBDBObject {
     }
   }
   
-  /** Loescht Datensaetze in der Datenbank.
-      Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
-      @param context
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param filter Ein Beispiel-Objekt, wie die zu suchenden aussehen sollen
-      @throws OBException Falls Fehler beim Loeschen auftritt
-  */
+
+  /**
+   * Loescht Datensaetze in der Datenbank. Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
+   * 
+   * @param context
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param filter Ein Beispiel-Objekt, wie die zu suchenden aussehen sollen
+   * @throws OBException Falls Fehler beim Loeschen auftritt
+   */
   public static void findAndDelete(OBContext context,
                                    OBDBObject example,
                                    OBDBObject filter) throws OBException {
@@ -924,13 +938,15 @@ public abstract class OBTableObject extends OBDBObject {
     findAndDelete(context, example, delObjects);
   }
 
-  /** Loescht Datensaetze in der Datenbank.
-      Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
-      @param context
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param whereClause Bedingung, muss mit WHERE beginnen
-      @throws OBException Falls Fehler beim Loeschen auftritt
-  */
+
+  /**
+   * Loescht Datensaetze in der Datenbank. Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
+   * 
+   * @param context
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @throws OBException Falls Fehler beim Loeschen auftritt
+   */
   public static void findAndDelete(OBContext context,
                                    OBDBObject example,
                                    String whereClause) throws OBException {
@@ -938,14 +954,16 @@ public abstract class OBTableObject extends OBDBObject {
     findAndDelete(context, example, delObjects);
   }
 
-  /** Loescht Datensaetze in der Datenbank.
-      Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
-      @param context
-      @param example Beispielobjekt, damit die Methode statisch sein kann.
-      @param whereClause Bedingung, muss mit WHERE beginnen
-      @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
-      @throws OBException Falls Fehler beim Loeschen auftritt
-  */
+
+  /**
+   * Loescht Datensaetze in der Datenbank. Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
+   * 
+   * @param context
+   * @param example Beispielobjekt, damit die Methode statisch sein kann.
+   * @param whereClause Bedingung, muss mit WHERE beginnen
+   * @param orderBy Ordnungsbedingung, muss mit ORDER BY beginnen
+   * @throws OBException Falls Fehler beim Loeschen auftritt
+   */
   public static void findAndDelete(OBContext context,
                                    OBDBObject example,
                                    String whereClause, 
@@ -968,13 +986,15 @@ public abstract class OBTableObject extends OBDBObject {
     findAndDelete(context, example, delObjects);
   }
 
-  /** Loescht Datensaetze in der Datenbank.
-      Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
-      @param context
-      @param example
-      @param delObjects Liste der zu loeschenden Objekte
-      @throws OBException Falls Fehler beim Loeschen auftritt
-  */
+
+  /**
+   * Loescht Datensaetze in der Datenbank. Ein Delete erfolgt nur, falls der Wert von lockRow=-1 ist.
+   * 
+   * @param context
+   * @param example
+   * @param delObjects Liste der zu loeschenden Objekte
+   * @throws OBException Falls Fehler beim Loeschen auftritt
+   */
   public static void findAndDelete(OBContext context,
                                    OBDBObject example, 
                                    OBListObject<OBDBObject> delObjects) throws OBException {
@@ -1001,17 +1021,18 @@ public abstract class OBTableObject extends OBDBObject {
     }
   }
 
-  /** Setzt eine oder mehrere Werte der Spalte lockRow auf den Wert lock.
-      Ein existierender Lock wird dabei immer ueberschrieben.
-      Ist key>0, so wird nur der Datensatz mit ID=key verwendet,
-      ansonsten alle Datensaetze gemaess whereClause.
-      Die Methode wird auch zum Entlocken mit lock=-1 verwendet.
+
+  /**
+   * Setzt eine oder mehrere Werte der Spalte lockRow auf den Wert lock. Ein existierender Lock wird dabei immer
+   * ueberschrieben. Ist key>0, so wird nur der Datensatz mit ID=key verwendet, ansonsten alle Datensaetze gemaess
+   * whereClause. Die Methode wird auch zum Entlocken mit lock=-1 verwendet.
+   * 
    * @param context
    * @param key
    * @param whereClause
    * @param lock
    * @throws OBException
-  */
+   */
   public synchronized void setLock(OBContext context, long key, String whereClause, long lock) throws OBException {
     ArrayList<String> replArray = new ArrayList<String>();
     String SQLString = "UPDATE " + OBDriver.getTableName(context,context.getSchema(getProjectSchema()),getSQLName()) + " SET " + "lockRow = ";//$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
@@ -1171,9 +1192,10 @@ public abstract class OBTableObject extends OBDBObject {
     return lock;
   }
 
-  /** 
-   * Besetzt die SQL-Teil-Statements (Member-Variablen) 
-   * VALUES (...) und SET ... fuer insert und update.
+
+  /**
+   * Besetzt die SQL-Teil-Statements (Member-Variablen) VALUES (...) und SET ... fuer insert und update.
+   * 
    * @param context
    * @param update
    * @return Kommagetrennte Liste der CLobs, falls welche vorhanden sind.
@@ -1367,9 +1389,10 @@ public abstract class OBTableObject extends OBDBObject {
     return hasLOBS.toArray(new OBAttribute[hasLOBS.size()]);
   }
 
-  /** 
-   * Besetzt die SQL-Teil-Statements (Member-Variablen) 
-   * VALUES (...) und SET ... fuer insert und update.
+
+  /**
+   * Besetzt die SQL-Teil-Statements (Member-Variablen) VALUES (...) und SET ... fuer insert und update.
+   * 
    * @param context
    * @param tableUpdate
    * @param valuesOut Liste der in das PreparedStatement einzufuegenden Werte - Ausgabe-Parameter
@@ -1535,9 +1558,11 @@ public abstract class OBTableObject extends OBDBObject {
     
     return hasLOBS;
   }
-  /** 
-   * Besetzt die SQL-Teil-Statements (Member-Variablen) 
-   * VALUES (...) und SET ... fuer insert und update.
+
+
+  /**
+   * Besetzt die SQL-Teil-Statements (Member-Variablen) VALUES (...) und SET ... fuer insert und update.
+   * 
    * @param context
    * @param tableValueStringOut
    * @param valuesOut
@@ -1711,11 +1736,13 @@ public abstract class OBTableObject extends OBDBObject {
     return hasLOBS.toArray(new OBAttribute[hasLOBS.size()]);
   }
 
-  /** Prueft, ob ein Objekt in Ordnung ist, soweit moeglich.
-      Kann in einer abgeleiteten Klasse ueberschrieben werden
+
+  /**
+   * Prueft, ob ein Objekt in Ordnung ist, soweit moeglich. Kann in einer abgeleiteten Klasse ueberschrieben werden
+   * 
    * @param context
-      @return true, wenn das Objekt in Ordnung ist, false, wenn nicht
-  */
+   * @return true, wenn das Objekt in Ordnung ist, false, wenn nicht
+   */
   public boolean isValid(OBContext context) {
     try {
       validate(context);
@@ -1728,24 +1755,25 @@ public abstract class OBTableObject extends OBDBObject {
   }
 
 
-  /** Liefert true, wenn eine SQL Sequence fuer die
-      Erzeugung des PrimKey vorhanden ist.
-      Muss in der abgeleitetetn DB-Klasse ueberschrieben werden.
+  /**
+   * Liefert true, wenn eine SQL Sequence fuer die Erzeugung des PrimKey vorhanden ist. Muss in der abgeleitetetn
+   * DB-Klasse ueberschrieben werden.
+   * 
    * @return true, wenn es ein PK-Sequenz gibt
-  */
+   */
   public boolean hasPrimaryKeySequence() {
     return true;
   }
 
-  /** Fuehrt insert oder update anhand der aktuell
-      gesetzten Objekte durch.
-      Beim update muss der PrimaryKey gesetzt sein.
-      Vor dem insert wird ein  preValidate durchgefuehrt.
-      Am Schluss wird Validate durchgefuehrt.
+
+  /**
+   * Fuehrt insert oder update anhand der aktuell gesetzten Objekte durch. Beim update muss der PrimaryKey gesetzt sein.
+   * Vor dem insert wird ein preValidate durchgefuehrt. Am Schluss wird Validate durchgefuehrt.
+   * 
    * @param context
    * @param update
    * @throws OBException
-  */
+   */
   public void set(OBContext context, boolean update) throws OBException {
     try {
       validateBeforeSet(context, update);
@@ -1798,9 +1826,10 @@ public abstract class OBTableObject extends OBDBObject {
     }
   }
 
+
   /**
-   * Inserts the Data into the database. Shortcut for set(context,false)
-   * Bugz 10166
+   * Inserts the Data into the database. Shortcut for set(context,false) Bugz 10166
+   * 
    * @param context
    * @return this
    * @throws OBException
@@ -1810,9 +1839,10 @@ public abstract class OBTableObject extends OBDBObject {
     return this;
   }
   
+
   /**
-   * Updates the Data in the database. Shortcut for set(context,true)
-   * Bugz 10166
+   * Updates the Data in the database. Shortcut for set(context,true) Bugz 10166
+   * 
    * @param context
    * @return this
    * @throws OBException
@@ -1822,38 +1852,46 @@ public abstract class OBTableObject extends OBDBObject {
     return this;
   }
   
-  /** Diese Methode ist fuer Validierungen am abgeleiteten Tabellen-Objekt
-      gedacht. Sie wird vor DB-Aktionen ausgefuehrt.
+
+  /**
+   * Diese Methode ist fuer Validierungen am abgeleiteten Tabellen-Objekt gedacht. Sie wird vor DB-Aktionen ausgefuehrt.
+   * 
    * @param context
-      @param update Zeigt an ob es sich um ein Update oder ein Insert handelt.
+   * @param update Zeigt an ob es sich um ein Update oder ein Insert handelt.
    * @throws OBException Wird per Hand geworfen, wenn Objekt nicht in Ordnung ist
-  */
+   */
   public void validateBeforeSet(OBContext context, boolean update) throws OBException {
     // Wird ueberschrieben
   }
 
-  /** Prueft, ob ein Objekt in Ordnung ist, soweit moeglich.
-      Entspricht datenbanktechnisch den non-deferrable Constraints.
-      Kann in einer abgeleiteten Klasse ueberschrieben werden
+
+  /**
+   * Prueft, ob ein Objekt in Ordnung ist, soweit moeglich. Entspricht datenbanktechnisch den non-deferrable
+   * Constraints. Kann in einer abgeleiteten Klasse ueberschrieben werden
+   * 
    * @param context
    * @throws OBException Wird per Hand geworfen, wenn Objekt nicht in Ordnung ist
-  */
+   */
   public void validate(OBContext context) throws OBException {
     // Wird ueberschrieben
   }
 
-  /** Prueft, ob ein Objekt in Ordnung ist, soweit moeglich.
-      Entspricht datenbanktechnisch den deferrable Constraints.
-      Kann in einer abgeleiteten Klasse ueberschrieben werden
+
+  /**
+   * Prueft, ob ein Objekt in Ordnung ist, soweit moeglich. Entspricht datenbanktechnisch den deferrable Constraints.
+   * Kann in einer abgeleiteten Klasse ueberschrieben werden
+   * 
    * @param context
    * @throws OBException - Wird per Hand geworfen, wenn Objekt nicht in Ordnung ist
-  */
+   */
   public void validateDeferrable(OBContext context) throws OBException {
     // Wird ueberschrieben
   }
 
 
-  /** Liefert den nextVal zur Primary Key Sequence. 
+  /**
+   * Liefert den nextVal zur Primary Key Sequence.
+   * 
    * @param context
    * @return nextVal der Sequence
    * @throws OBException Wenn etwas dabei schiefgeht
@@ -1862,7 +1900,10 @@ public abstract class OBTableObject extends OBDBObject {
     throw new OBException(OBException.OBErrorNumber.pkUnkown1, new String[] {getTableName()});
   } 
 
-  /** Liefert den currentVal zur Primary Key Sequence. 
+
+  /**
+   * Liefert den currentVal zur Primary Key Sequence.
+   * 
    * @param context
    * @return currentVal der Sequence
    * @throws OBException Wenn etwas dabei schiefgeht
@@ -1873,20 +1914,15 @@ public abstract class OBTableObject extends OBDBObject {
 
   
   /**
-   * [sd] fuer CCBErweiterung
-   * Um einen Loesch-Vorgang "klammern" zu koennen, wird diese Methode von
-   * XOBDeleteSelect zu Beginn und am Ende einer Loesch-Schleife aufgerufen
-   * Klassen, die an dieser Information interessiert sind, muessen die
-   * Methode ueberschreiben.
-   * Verallgemeinert: Beliebige notification Nachrichten
+   * [sd] fuer CCBErweiterung Um einen Loesch-Vorgang "klammern" zu koennen, wird diese Methode von XOBDeleteSelect zu
+   * Beginn und am Ende einer Loesch-Schleife aufgerufen Klassen, die an dieser Information interessiert sind, muessen
+   * die Methode ueberschreiben. Verallgemeinert: Beliebige notification Nachrichten NOTE: Soll diese Methode vom Client
+   * (per DTO) an den Server weitergereicht werden MUSS im xml-File der TK-Objekts die <Capability type='NOTIFY'/>
+   * gesetzt sein.
    * 
-   * NOTE: Soll diese Methode vom Client (per DTO) an den Server weitergereicht
-   * werden MUSS im xml-File der TK-Objekts die <Capability type='NOTIFY'/>
-   * gesetzt sein. 
-   * @param context 
-   * @param type 
-   * @param param 
-   * 
+   * @param context
+   * @param type
+   * @param param
    * @throws OBException
    */
   public void notifyTk(OBContext context, int type, int param) throws OBException {
@@ -1904,7 +1940,8 @@ public abstract class OBTableObject extends OBDBObject {
     return OBDriver.getTableName(context,context.getSchema(dto.getProjectSchema()), dto.getSQLName());
   }
   
- /**
+
+  /**
    * Liefert den im Context gespeicherten Namen des Benutzers oder unbekannt
    * 
    * @param context
